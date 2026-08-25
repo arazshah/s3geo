@@ -4,6 +4,7 @@ from orchestrator.planning.llm_spec_generator import (
     query_spec_to_dict,
     build_llm_messages,
 )
+from orchestrator.planning.planner import DeterministicPlanner
 
 
 def test_generator_pre_normalizes_operation_inputs_array_to_object():
@@ -383,6 +384,74 @@ def test_generator_rewrites_report_input_from_inspection_to_source_vector():
     report = next(op for op in query_spec_to_dict(spec)["operations"] if op["op"] == "build_report")
 
     assert report["inputs"] == {"vector": "uploaded_geojson"}
+
+
+def test_generator_binds_report_to_preceding_ranked_zonal_vector():
+    client = StaticLLMClient(
+        """
+        {
+          "goal": "calculate zonal statistics, rank zones, and create a PDF report",
+          "entities": [
+            {"ref": "raster", "kind": "raster", "binding": {}, "hints": {}},
+            {"ref": "zones", "kind": "vector", "binding": {}, "hints": {}}
+          ],
+          "operations": [
+            {
+              "op": "zonal_statistics",
+              "inputs": {"raster": "raster", "zones": "zones"},
+              "params": {"band_index": 1, "zone_id_field": "id"},
+              "output": "zonal_results"
+            },
+            {
+              "op": "rank_features",
+              "inputs": {"vector": "zonal_results"},
+              "params": {
+                "sort_by": ["annual_rate_mm", "probability_score"],
+                "order": ["desc", "desc"],
+                "rank_field": "rank"
+              },
+              "output": "ranked_zones"
+            },
+            {
+              "op": "build_report",
+              "inputs": {},
+              "params": {},
+              "output": "hazard_report"
+            },
+            {
+              "op": "render_pdf",
+              "inputs": {"report": "hazard_report"},
+              "params": {},
+              "output": "hazard_report_pdf"
+            }
+          ],
+          "outputs": [
+            {"kind": "report", "source": "hazard_report_pdf", "format": "pdf", "config": {}}
+          ],
+          "metadata": {}
+        }
+        """
+    )
+
+    spec = LLMQuerySpecGenerator(client).generate(
+        "Calculate DEM zonal statistics, rank the zones, and create a PDF report."
+    )
+    operations = query_spec_to_dict(spec)["operations"]
+    report = next(operation for operation in operations if operation["op"] == "build_report")
+
+    assert report["inputs"] == {"vector": "ranked_zones"}
+    assert any(
+        "bound build_report.vector to preceding vector output 'ranked_zones'" in repair
+        for repair in spec.metadata["normalization"]["repairs"]
+    )
+
+    plan = DeterministicPlanner().build(spec)
+    assert [node.capability_name for node in plan.nodes] == [
+        "calculate_zonal_statistics",
+        "rank_features",
+        "build_report",
+        "render_pdf",
+    ]
 
 
 def test_generator_propagates_rank_fields_through_filter_to_report():

@@ -2255,6 +2255,7 @@ def normalize_llm_query_spec_for_planning(spec: QuerySpec) -> QuerySpec:
     ref_rewrites: dict[str, str] = {}
     cleaned_ops: list[OperationSpec] = []
     last_report_output: str | None = None
+    last_vector_output: str | None = None
     mislabeled_geojson_reports: dict[str, str] = {}
     inspect_output_sources = {
         op.output: op.inputs.get("vector")
@@ -2292,6 +2293,13 @@ def normalize_llm_query_spec_for_planning(spec: QuerySpec) -> QuerySpec:
             repairs.append("set render_pdf.save_to_disk=True")
 
         if op.op == "build_report":
+            if "vector" not in rewritten_inputs and last_vector_output:
+                rewritten_inputs["vector"] = last_vector_output
+                repairs.append(
+                    "bound build_report.vector to preceding vector output "
+                    f"{last_vector_output!r}"
+                )
+
             vector_ref = rewritten_inputs.get("vector")
             if vector_ref in inspect_output_sources:
                 rewritten_inputs["vector"] = str(inspect_output_sources[vector_ref])
@@ -2345,6 +2353,13 @@ def normalize_llm_query_spec_for_planning(spec: QuerySpec) -> QuerySpec:
 
         if op.op == "build_report" and op.output:
             last_report_output = op.output
+
+        if (
+            op.output
+            and is_supported(op.op)
+            and get_op(op.op).output_type == "vector"
+        ):
+            last_vector_output = str(op.output)
 
     render_output_by_report = {
         str(op.inputs.get("report")): str(op.output)
