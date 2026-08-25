@@ -3291,7 +3291,7 @@ export default function App() {
               className={cx(
                 "relative min-h-0",
                 activeView === "ai-query"
-                  ? "h-[50vh] min-h-[420px] shrink-0"
+                  ? "min-h-[320px] flex-1"
                   : "flex-1"
               )}
             >

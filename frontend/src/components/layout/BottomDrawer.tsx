@@ -197,34 +197,49 @@ export function BottomDrawer({
   const hasRequestContext = Boolean(requestId);
   const hasAnyOutputs =
     rankingRows.length > 0 || files.length > 0 || reportFiles.length > 0;
+  const compact = collapsed || !hasAnyOutputs;
 
   return (
     <section
       className={cx(
         "shrink-0 border-t border-slate-200 bg-white transition-all duration-300",
-        collapsed ? "h-[48px]" : "h-[230px]"
+        compact ? "h-[48px]" : "h-[230px]"
       )}
     >
       <div className="flex h-12 items-center justify-between px-4">
-        <div className="flex items-center gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cx(
-                "h-8 rounded-lg px-3 text-xs font-extrabold",
-                activeTab === tab.id
-                  ? "bg-blue-50 text-blue-700"
-                  : "text-slate-600 hover:bg-slate-50"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {hasAnyOutputs ? (
+          <div className="flex items-center gap-2">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cx(
+                  "h-8 rounded-lg px-3 text-xs font-extrabold",
+                  activeTab === tab.id
+                    ? "bg-blue-50 text-blue-700"
+                    : "text-slate-600 hover:bg-slate-50"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2.5 text-slate-500">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+              <FolderArchive size={16} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-slate-700">Outputs</div>
+              <div className="truncate text-[11px] font-semibold text-slate-400">
+                No output data loaded
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center gap-2">
-          {!collapsed && activeTab === "ranking" && (
+          {!compact && activeTab === "ranking" && (
             <>
               <div className="flex h-8 w-[240px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-2">
                 <Search size={14} className="text-slate-400" />
@@ -247,23 +262,33 @@ export function BottomDrawer({
             </>
           )}
 
-          {!collapsed && activeTab === "files" && (
+          {!compact && activeTab === "files" && (
             <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500">
               {files.length} files
             </div>
           )}
 
           <button
-            onClick={onToggle}
-            className="icon-button h-8 w-8"
-            title={collapsed ? "Show outputs drawer" : "Hide outputs drawer"}
+            onClick={() => hasAnyOutputs && onToggle()}
+            className={cx(
+              "icon-button h-8 w-8",
+              !hasAnyOutputs && "cursor-default opacity-40"
+            )}
+            disabled={!hasAnyOutputs}
+            title={
+              !hasAnyOutputs
+                ? "The drawer will become available when outputs are loaded"
+                : compact
+                  ? "Show outputs drawer"
+                  : "Hide outputs drawer"
+            }
           >
-            {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            {compact ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
         </div>
       </div>
 
-      {!collapsed && (
+      {!compact && (
         <div className="h-[182px] px-4 pb-4">
           {activeTab === "ranking" && (
             <div className="grid h-full grid-cols-[1fr_330px] gap-4">
