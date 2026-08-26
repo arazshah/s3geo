@@ -10,6 +10,10 @@ LLM environment names are inconsistent: `.env.example` supplies `OPENAI_BASE_URL
 
 `RuntimePaths.from_env` is used from `service.py:427`. The Dockerfile creates `var/outputs`, `uploads`, `projects`, `reports`, and `cache`; projects/uploads/outputs are local JSON/file stores, not a database/object store.
 
+## Production delivery
+
+`.github/workflows/deploy-production.yml` deploys every commit pushed to `main` and also supports manual dispatch. It connects with a dedicated restricted SSH key and requests deployment of the exact triggering commit. The root-owned server command is sourced from `deploy/production-deploy.sh`: it serializes deployments with a file lock, verifies that the requested commit belongs to `origin/main`, rebuilds the stack with Docker Compose v2 inside Dockge, checks both loopback services, and rolls back to the previous commit when deployment or health validation fails. Repository secrets contain the host, user, private deployment key, and pinned SSH host key; `.env` and the named runtime volume remain server-local.
+
 ## Risks
 
 - Compose binds frontend port `8080` and backend port `8000` to host loopback only. A host reverse proxy can reach them without exposing either application port publicly.
