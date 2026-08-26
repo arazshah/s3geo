@@ -13,6 +13,8 @@ services:
       - smart_spatial_runtime:/app/var
     expose:
       - "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
       interval: 30s
@@ -34,6 +36,8 @@ services:
         condition: service_healthy
     expose:
       - "80"
+    ports:
+      - "127.0.0.1:8080:80"
 
 volumes:
   smart_spatial_runtime:

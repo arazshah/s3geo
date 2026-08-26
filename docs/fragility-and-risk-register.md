@@ -10,9 +10,7 @@
 | P1 | Capability registry uses tolerant imports (`service.py:455-458`). | Environment-dependent operation availability can be hidden. |
 | P1 | Response contract has backend aliases plus recursive frontend discovery. | UI can misrepresent outputs; compatibility regressions are masked. |
 | P1 | Local JSON stores and non-atomic write sequences (`upload_storage.py`, `project_store.py`, `output_storage.py`). | Corruption/races/partial state; unsuitable multi-instance scaling. |
-| P1 | Compose publishes no ports while docs claim URLs. | Standard local deployment does not match documentation. |
 | P1 | Tests cannot collect in audited environment due missing deps. | Baseline health is unverified. |
-| P2 | PDF dependency is optional but omitted from Docker install extra. | Requested PDFs may fail at runtime. |
 | P2 | Direct real-estate fallback imports a bridge then legacy modules (`domain_direct_response_handlers.py:43-135`). | Domain special cases bypass generic planning and complicate correctness. |
 | P2 | Error policy varies: intent errors swallowed; plan errors converted to failed payload; persistence may fail late. | Clients cannot apply uniform retry/error logic. |
 

@@ -25,6 +25,6 @@ The repository is attempting an MVP platform rather than one narrowly scoped GIS
 
 ## Confirmed defects/weaknesses
 
-- `docker-compose.yaml` has only `expose`, no `ports`; README advertises host `localhost:8080`/`8000` (`README.md`, Compose). Those URLs are not published by this Compose file.
+- `docker-compose.yaml` publishes the frontend on loopback port `8080` and the backend on loopback port `8000`, matching the host URLs advertised by the README while keeping both services behind the host reverse proxy.
 - The second frontend, backup files, audit scripts/diffs, duplicate `geochat_kernel/runtime/router(s)` packages, and `*.before_*` source copies create substantial source-of-truth ambiguity.
 - `backend/pyproject.toml` excludes `templates*` even though `plugins/pdf_renderer.py:39` loads `templates/reports`; Docker copies source intact, but a built distribution may omit templates.
