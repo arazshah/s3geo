@@ -38,3 +38,18 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS reservation_id UUID;
 ALTER TABLE reservations ADD COLUMN IF NOT EXISTS storage_key TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','administrator','operator','member'));
+CREATE TABLE IF NOT EXISTS admin_settings (
+ section TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0), value JSONB NOT NULL,
+ actor_id UUID NOT NULL, reason TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY(section,revision)
+);
+CREATE TABLE IF NOT EXISTS admin_audit (
+ id UUID PRIMARY KEY, actor_id UUID NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL,
+ revision BIGINT, reason TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}',
+ outcome TEXT NOT NULL DEFAULT 'success', created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS quota_bytes BIGINT CHECK(quota_bytes IS NULL OR quota_bytes BETWEEN 1048576 AND 1099511627776);
+
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS object_metadata jsonb;

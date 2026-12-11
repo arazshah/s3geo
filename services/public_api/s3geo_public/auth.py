@@ -14,6 +14,7 @@ class Principal:
     subject: str
     issuer: str
     scopes: frozenset[str]
+    mfa_verified: bool = False
 
 class TokenValidator:
     def __init__(self, issuer: str, audience: str, key_resolver: Callable):
@@ -32,7 +33,8 @@ class TokenValidator:
             if claims['exp'] - claims['iat'] > 300 or not isinstance(claims.get('scope',''), str):
                 raise AuthenticationError('invalid_token')
             return Principal(uuid5(NAMESPACE_URL, self.issuer+'\x00'+claims['sub']),
-                claims['sub'], self.issuer, frozenset(claims.get('scope','').split()))
+                claims['sub'], self.issuer, frozenset(claims.get('scope','').split()),
+                isinstance(claims.get('amr'),list) and 'otp' in claims['amr'])
         except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
             logging.getLogger(__name__).warning('Access token rejected exception=%s',type(exc).__name__)
             raise AuthenticationError('invalid_token') from exc

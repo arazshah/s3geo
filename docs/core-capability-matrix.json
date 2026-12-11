@@ -1,0 +1,622 @@
+{
+  "core_version": "0.7.0",
+  "core_commit": "302759b052032b92ba1db69ed7941cf132a69b1c",
+  "installed_capabilities": 102,
+  "product_computation_inventory": 69,
+  "planned_capabilities": 69,
+  "capabilities": [
+    {
+      "name": "aggregate_points_to_polygons",
+      "plugin": "vector_aggregation",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "aggregate_table",
+      "plugin": "vector_aggregation",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "aggregate_to_h3",
+      "plugin": "spatial_pattern_analysis",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "assess_scientific_requirements",
+      "plugin": "scientific_remote_sensing",
+      "output_kind": "json",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "buffer_vector_features",
+      "plugin": "buffer_analysis",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "build_chart",
+      "plugin": "chart_builder",
+      "output_kind": "json",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "build_connection_lines",
+      "plugin": "connection_lines",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "build_report",
+      "plugin": "report_builder",
+      "output_kind": "report",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "calculate_accessibility_2sfca",
+      "plugin": "network_accessibility",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_ahp_weights",
+      "plugin": "decision_analysis",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_area_perimeter",
+      "plugin": "area_perimeter_calc",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_attribute_statistics",
+      "plugin": "attribute_statistics",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_band_math",
+      "plugin": "band_math",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_convex_hull",
+      "plugin": "vector_geometry_tools",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_distances",
+      "plugin": "distance_calculator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_field",
+      "plugin": "field_calculator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_focal_statistics",
+      "plugin": "raster_surface",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_hillshade",
+      "plugin": "raster_surface",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_hotspots",
+      "plugin": "spatial_pattern_analysis",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_kernel_density",
+      "plugin": "spatial_statistics",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_ndvi",
+      "plugin": "ndvi_calculator",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_od_cost_matrix",
+      "plugin": "network_accessibility",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_raster_statistics",
+      "plugin": "raster_statistics",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_scientific_index",
+      "plugin": "scientific_remote_sensing",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "calculate_service_area",
+      "plugin": "network_routing",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_slope_aspect",
+      "plugin": "slope_aspect",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_spatial_autocorrelation",
+      "plugin": "spatial_pattern_analysis",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_spectral_index",
+      "plugin": "spectral_indices",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "calculate_zonal_statistics",
+      "plugin": "zonal_statistics",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "check_topology",
+      "plugin": "vector_geometry_tools",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "classify_breaks",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "clip_features",
+      "plugin": "vector_overlay",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "clip_mask_raster",
+      "plugin": "raster_clip_mask",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "cluster_features",
+      "plugin": "spatial_statistics",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "deduplicate_features",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "detect_outliers",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "detect_raster_change",
+      "plugin": "raster_surface",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "display_vector_layer",
+      "plugin": "core_vector",
+      "output_kind": "map_layer",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "dissolve_features",
+      "plugin": "dissolve_aggregator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "enrich_feature_properties",
+      "plugin": "feature_enrichment",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "enrich_real_estate_spatial_context",
+      "plugin": "real_estate_spatial_enrichment",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "enrich_risk",
+      "plugin": "risk_enrichment",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "erase_features",
+      "plugin": "vector_overlay",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "explode_multipart",
+      "plugin": "vector_geometry_tools",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "export_raster_copy",
+      "plugin": "data_writer_exporter",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "export_raster_geotiff",
+      "plugin": "geo_exporter",
+      "output_kind": "file",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "export_table",
+      "plugin": "tabular_exporter",
+      "output_kind": "file",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "export_vector_file",
+      "plugin": "geo_exporter",
+      "output_kind": "file",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "export_vector_geojson",
+      "plugin": "data_writer_exporter",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "extract_centroids",
+      "plugin": "centroid_extractor",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "fetch_dem",
+      "plugin": "dem_fetcher",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "fetch_osm_features",
+      "plugin": "osm_overpass_fetcher",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "fetch_postgis_layer",
+      "plugin": "postgis_connector",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "fetch_postgis_sql_layer",
+      "plugin": "postgis_connector",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "fetch_wfs_features",
+      "plugin": "wms_wfs_fetcher",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "fetch_wms_map",
+      "plugin": "wms_wfs_fetcher",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "filter_features",
+      "plugin": "spatial_query_filter",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "filter_points_in_polygon",
+      "plugin": "spatial_predicate",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "find_nearest_neighbors",
+      "plugin": "nearest_neighbor",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "find_shortest_path",
+      "plugin": "network_routing",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "generate_contours",
+      "plugin": "raster_surface",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "generate_grid",
+      "plugin": "grid_generator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "generate_ring_buffers",
+      "plugin": "ring_buffer_analysis",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "geocode_place",
+      "plugin": "geocoding_resolver",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "inspect_vector",
+      "plugin": "core_vector",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "interpolate_idw",
+      "plugin": "spatial_pattern_analysis",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "intersect_features",
+      "plugin": "spatial_intersection",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "join_feature_properties",
+      "plugin": "feature_enrichment",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "load_csv_points",
+      "plugin": "csv_xy_loader",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "load_geojson_url",
+      "plugin": "geojson_url_loader",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "load_local_raster",
+      "plugin": "local_raster_loader",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "load_local_vector",
+      "plugin": "local_vector_loader",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "map_schema",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "mosaic_rasters",
+      "plugin": "raster_tools",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "ndvi_processor",
+      "plugin": "ndvi_enterprise_plugin",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "normalize_persian_text",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "query_database_postgis",
+      "plugin": "postgis_connector",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "rank_features",
+      "plugin": "feature_scoring",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "rank_topsis",
+      "plugin": "decision_analysis",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "raster_to_points",
+      "plugin": "raster_surface",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "raster_to_vector",
+      "plugin": "raster_to_vector",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "reclassify_raster",
+      "plugin": "raster_reclassify",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "render_pdf",
+      "plugin": "pdf_renderer",
+      "output_kind": "pdf",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "render_static_map",
+      "plugin": "static_map_renderer",
+      "output_kind": "json",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "repair_geometries",
+      "plugin": "geometry_validator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "reproject_raster",
+      "plugin": "raster_tools",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "reverse_geocode_point",
+      "plugin": "geocoding_resolver",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "sample_features",
+      "plugin": "attribute_prep",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "sample_raster_at_points",
+      "plugin": "raster_tools",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "score_features",
+      "plugin": "feature_scoring",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "score_real_estate_properties",
+      "plugin": "real_estate_scoring",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "search_stac",
+      "plugin": "stac_search",
+      "output_kind": "vector",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "simplify_geometries",
+      "plugin": "vector_geometry_tools",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "spatial_join_features",
+      "plugin": "spatial_join",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "summarize_vector_layer",
+      "plugin": "core_vector",
+      "output_kind": "json",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "threshold_raster",
+      "plugin": "raster_threshold",
+      "output_kind": "raster",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "transform_vector_crs",
+      "plugin": "crs_transformer",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "union_features",
+      "plugin": "vector_overlay",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "validate_geometries",
+      "plugin": "geometry_validator",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "voronoi_thiessen",
+      "plugin": "vector_geometry_tools",
+      "output_kind": "vector",
+      "product_disposition": "planned_computation"
+    },
+    {
+      "name": "weighted_overlay",
+      "plugin": "raster_tools",
+      "output_kind": "raster",
+      "product_disposition": "package_only_external_or_file_io"
+    },
+    {
+      "name": "write_postgis_layer",
+      "plugin": "postgis_writer",
+      "output_kind": "json",
+      "product_disposition": "package_only_external_or_file_io"
+    }
+  ],
+  "missing_plugin_modules": []
+}

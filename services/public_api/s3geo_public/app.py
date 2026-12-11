@@ -29,6 +29,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     metadata_url = settings.audience.rsplit('/',1)[0]+'/.well-known/oauth-protected-resource/mcp'
 
     async def principal(request: Request):
+        request.state.auth_method = None
+        request.state.mfa_verified = False
         scheme, _, token = request.headers.get('authorization','').partition(' ')
         user = None
         if scheme.lower() == 'bearer' and token:
@@ -53,6 +55,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             value=await run_in_threadpool(sessions.refreshed,request.cookies.get('__Host-s3geo',''),refresh)
             if value:
                 user=await run_in_threadpool(validator.validate,value['tokens']['access_token'])
+                request.state.auth_method='browser_session'
+                request.state.mfa_verified=user.mfa_verified
                 request.state.csrf=value['csrf']
                 if request.method not in ('GET','HEAD','OPTIONS'):
                     import hmac
@@ -60,17 +64,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         raise HTTPException(403,detail={'code':'csrf_required'})
         if user and (not store or not await run_in_threadpool(store.is_disabled,str(user.user_id))):
             return user
-        raise HTTPException(401, detail={'code':'unauthenticated','message':'ورود لازم است'},
+        raise HTTPException(401, detail={'code':'unauthenticated','message':'Sign in is required'},
             headers={'WWW-Authenticate':f'Bearer resource_metadata="{metadata_url}"', 'Cache-Control':'no-store'})
 
     from s3geo_public.boundary import Boundary
     app.add_middleware(Boundary,principal=principal)
     app.state.principal = principal
+    from s3geo_public.product import routes as product_routes
+    app.include_router(product_routes(settings,store,principal))
     if sessions:
         from s3geo_public.web import routes
         app.include_router(routes(settings,sessions,oidc,validator,principal))
         from s3geo_public.resources import routes as resource_routes
         app.include_router(resource_routes(settings,store,principal))
+        from s3geo_public.admin import routes as admin_routes
+        app.include_router(admin_routes(settings,store,principal))
 
     from fastapi.responses import JSONResponse
     from s3geo_public.store import NotFound, Conflict, QuotaExceeded
@@ -101,5 +109,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     else:
         @app.api_route('/mcp', methods=['POST','GET','DELETE'])
         def mcp_unavailable(user=Depends(principal)):
-            raise HTTPException(503, detail={'code':'not_ready','message':'سرویس هنوز آمادهٔ انتشار نیست'})
+            raise HTTPException(503, detail={'code':'not_ready','message':'Service is not ready for publication'})
     return app
