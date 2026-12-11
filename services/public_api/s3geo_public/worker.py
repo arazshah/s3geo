@@ -22,7 +22,10 @@ def _child(job,root,executor):
         result=executor(job,root)
         Path(root,'result.tmp').write_text(json.dumps(result,ensure_ascii=False,default=str),encoding='utf-8')
         Path(root,'result.tmp').replace(Path(root,'result.json'))
-    except Exception:
+    except Exception as exc:
+        import logging,traceback
+        frames=traceback.extract_tb(exc.__traceback__)
+        logging.getLogger(__name__).error('Analysis subprocess failed exception=%s locations=%s',type(exc).__name__,[(Path(f.filename).name,f.lineno,f.name) for f in frames])
         Path(root,'failure').write_text('analysis_failed')
 
 def stop(process):
