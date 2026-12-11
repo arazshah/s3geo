@@ -129,8 +129,6 @@ services:
       options:
         max-size: 10m
         max-file: '3'
-    volumes:
-    - ./deploy/keycloak/s3geo-realm.json:/opt/keycloak/data/import/s3geo-realm.json:ro
   identity-db:
     image: ghcr.io/arazshah/s3geo-postgres:17.7-alpine
     restart: unless-stopped
