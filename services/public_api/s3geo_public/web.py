@@ -21,7 +21,7 @@ def routes(settings,sessions,oidc,validator,principal):
         cookie=sessions.create(value,seconds=600)
         challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
         response=RedirectResponse(oidc.base+'/auth?'+urlencode({'response_type':'code',
-            'client_id':settings.web_client_id,'redirect_uri':value['redirect_uri'],'scope':'openid profile projects:read datasets:read analysis:preview analysis:run results:read',
+            'client_id':settings.web_client_id,'redirect_uri':value['redirect_uri'],'scope':'openid projects:read datasets:read analysis:preview analysis:run results:read',
             'state':state,'nonce':nonce,'code_challenge':challenge,'code_challenge_method':'S256'}),status_code=302)
         response.set_cookie(FLOW,cookie,secure=True,httponly=True,samesite='lax',max_age=600,path='/')
         response.headers['Cache-Control']='no-store'
