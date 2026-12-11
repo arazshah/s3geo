@@ -11,6 +11,7 @@ COPY services/public_api/requirements.lock /app/requirements.lock
 RUN pip install --no-cache-dir -r requirements.lock
 COPY --from=core /wheels /wheels
 RUN pip install --no-deps /wheels/*.whl && rm -rf /wheels
+RUN python -c "import numpy, shapely, geopandas; from shapely.geometry import Point; assert Point(0,0).buffer(1).area > 3"
 COPY services/public_api /app
 RUN pip install --no-deps . && useradd --uid 10001 --create-home app && mkdir -p /app/var && chown app:app /app/var
 USER 10001
