@@ -63,7 +63,7 @@ services:
     image: ghcr.io/arazshah/s3geo-frontend:${S3GEO_IMAGE_TAG:?Set the validated release
       commit SHA}
   database:
-    image: postgres:17.7-alpine
+    image: ghcr.io/arazshah/s3geo-postgres:17.7-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: s3geo
@@ -132,7 +132,7 @@ services:
     volumes:
     - ./deploy/keycloak/s3geo-realm.json:/opt/keycloak/data/import/s3geo-realm.json:ro
   identity-db:
-    image: postgres:17.7-alpine
+    image: ghcr.io/arazshah/s3geo-postgres:17.7-alpine
     restart: unless-stopped
     networks:
     - identity_data

@@ -74,6 +74,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Mirror PostgreSQL for S3Geo
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker pull postgres:17.7-alpine
+          docker tag postgres:17.7-alpine ghcr.io/arazshah/s3geo-postgres:17.7-alpine
+          docker push ghcr.io/arazshah/s3geo-postgres:17.7-alpine
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -113,6 +119,7 @@ jobs:
               raise SystemExit('Superseded release; refusing rollback')
           CHECK
           docker logout ghcr.io || true
+          docker manifest inspect ghcr.io/arazshah/s3geo-postgres:17.7-alpine > /dev/null
           docker manifest inspect ghcr.io/arazshah/s3geo-api:$GITHUB_SHA > /dev/null
           docker manifest inspect ghcr.io/arazshah/s3geo-frontend:$GITHUB_SHA > /dev/null
       - name: Deploy validated images to S3Geo only
