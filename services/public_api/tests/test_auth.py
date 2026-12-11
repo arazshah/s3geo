@@ -24,6 +24,12 @@ def test_valid_identity_is_issuer_bound(keys):
     assert p.user_id == uuid.uuid5(uuid.NAMESPACE_URL, ISSUER+'\x00alice')
     assert p.scopes == frozenset({'projects:read'})
 
+def test_mfa_assurance_comes_only_from_verified_amr(keys):
+    validator = TokenValidator(ISSUER, AUDIENCE, lambda _: keys.public_key())
+    assert validator.validate(token(keys,amr=['pwd','otp'])).mfa_verified is True
+    assert validator.validate(token(keys,amr='otp')).mfa_verified is False
+    assert validator.validate(token(keys,acr='2')).mfa_verified is False
+
 @pytest.mark.parametrize('bad', [dict(iss='https://evil.example'),dict(aud='wrong'),
     dict(exp=1),dict(typ='ID'),dict(sub=''),dict(scope=['admin']),dict(iat=1)])
 def test_invalid_token_rejected(keys, bad):

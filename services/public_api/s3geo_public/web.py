@@ -32,7 +32,7 @@ def routes(settings,sessions,oidc,validator,principal):
     def callback(request:Request,code:str='',state:str=''):
         flow=sessions.consume(request.cookies.get(FLOW))
         if not flow or not state or not hmac.compare_digest(flow['state'],state) or not code:
-            raise HTTPException(400,'درخواست ورود معتبر نیست')
+            raise HTTPException(400,'Invalid sign-in request')
         stage='token_exchange'
         try:
             tokens=oidc.exchange(grant_type='authorization_code',code=code,code_verifier=flow['verifier'],redirect_uri=flow['redirect_uri'])
@@ -44,7 +44,7 @@ def routes(settings,sessions,oidc,validator,principal):
             if sessions.store.is_disabled(str(user.user_id)):raise ValueError()
         except Exception as exc:
             logging.getLogger(__name__).warning('OIDC callback failed stage=%s exception=%s',stage,type(exc).__name__)
-            raise HTTPException(400,'ورود تأیید نشد') from None
+            raise HTTPException(400,'Sign-in could not be verified') from None
         old=request.cookies.get(COOKIE)
         sessions.revoke(old)
         cookie=sessions.create({'tokens':tokens,'csrf':secrets.token_urlsafe(32)},str(user.user_id))
@@ -73,4 +73,4 @@ def request_origin(request,settings):
     host=request.headers.get('host','')
     for origin in settings.web_origins:
         if urlsplit(origin).netloc==host:return origin
-    raise HTTPException(400,'مبدأ درخواست معتبر نیست')
+    raise HTTPException(400,'Invalid request origin')

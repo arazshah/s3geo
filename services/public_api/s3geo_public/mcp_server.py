@@ -12,7 +12,7 @@ from s3geo_public.tools import ToolService,SCOPES
 from s3geo_public.store import NotFound,Conflict,QuotaExceeded
 
 ID={'type':'string','format':'uuid'}
-ANALYSIS={'project_id':ID,'dataset_ids':{'type':'array','items':ID,'maxItems':20},'query':{'type':'string','minLength':1,'maxLength':10000},'operation':{'type':'string','enum':['auto','area_perimeter','buffer','centroid','validate_geometry']},'distance_m':{'type':'number','exclusiveMinimum':0,'maximum':100000}}
+ANALYSIS={'project_id':ID,'dataset_ids':{'type':'array','items':ID,'maxItems':20},'query':{'type':'string','minLength':1,'maxLength':10000},'operation':{'type':'string','enum':['auto','planned','area_perimeter','buffer','centroid','validate_geometry']},'distance_m':{'type':'number','exclusiveMinimum':0,'maximum':100000}}
 PROPERTIES={
  'list_projects':{'cursor':{'type':['string','null']},'limit':{'type':'integer','minimum':1,'maximum':100}},
  'list_datasets':{'project_id':ID,'cursor':{'type':['string','null']},'limit':{'type':'integer','minimum':1,'maximum':100}},
@@ -24,16 +24,21 @@ REQUIRED={'list_projects':[],'list_datasets':['project_id'],'describe_dataset':[
  'get_analysis_status':['job_id'],'get_analysis_results':['job_id']}
 
 def attach(app,settings,store,principal):
-    service=ToolService(store)
+    service=ToolService(store,settings)
+    from s3geo_public.admin_settings import effective_section
+    def permitted(name):
+        policy=effective_section(store,'mcp')
+        return policy['enabled'] and (policy['allow_analysis'] or name not in ('run_analysis','preview_analysis'))
     def schema(name):return {'type':'object','properties':PROPERTIES[name],'required':REQUIRED[name],'additionalProperties':False}
     async def list_tools(ctx,params):
         user=await principal(ctx.request)
         return types.ListToolsResult(tools=[types.Tool(name=name,description=name.replace('_',' '),input_schema=schema(name),
             annotations=types.ToolAnnotations(read_only_hint=name!='run_analysis',destructive_hint=False,open_world_hint=False))
-            for name in SCOPES if SCOPES[name] in user.scopes])
+            for name in SCOPES if SCOPES[name] in user.scopes and permitted(name)])
     async def call(ctx,params):
         try:
             user=await principal(ctx.request)
+            if not permitted(params.name):raise ValueError('Tool is disabled')
             result=await run_in_threadpool(service.call,user,params.name,params.arguments or {})
             return types.CallToolResult(content=[types.TextContent(text=json.dumps(result,ensure_ascii=False))],structured_content=result)
         except (NotFound,Conflict,QuotaExceeded,ValueError,HTTPException) as exc:

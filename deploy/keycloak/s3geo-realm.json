@@ -71,11 +71,13 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "https://s3geo.com/api/v1/auth/callback",
-        "https://mcp.s3geo.com/api/v1/auth/callback"
+        "https://mcp.s3geo.com/api/v1/auth/callback",
+        "https://live.s3geo.com/api/v1/auth/callback"
       ],
       "webOrigins": [
         "https://s3geo.com",
-        "https://mcp.s3geo.com"
+        "https://mcp.s3geo.com",
+        "https://live.s3geo.com"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
@@ -106,6 +108,16 @@
           "consentRequired": false,
           "config": {
             "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "s3geo-authentication-methods",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
         }
@@ -156,5 +168,7 @@
         }
       ]
     }
-  ]
+  ],
+  "internationalizationEnabled": false,
+  "defaultLocale": "en"
 }

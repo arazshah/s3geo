@@ -31,6 +31,11 @@ class Store:
             return bool(row and row['disabled_at'])
     def disable(self,owner):
         with self.connection() as c:
+            # Keep legacy operator calls under the same owner invariant as admin APIs.
+            c.execute('SELECT pg_advisory_xact_lock(782345619)')
+            row=c.execute('SELECT role,disabled_at FROM users WHERE id=%s FOR UPDATE',(owner,)).fetchone()
+            if row and row['role']=='owner' and row['disabled_at'] is None:
+                if c.execute("SELECT count(*) AS n FROM users WHERE role='owner' AND disabled_at IS NULL AND deleted_at IS NULL").fetchone()['n']<=1:raise Conflict('Last owner is protected')
             c.execute('INSERT INTO users(id,disabled_at) VALUES (%s,now()) ON CONFLICT(id) DO UPDATE SET disabled_at=now()',(owner,))
     def create_resource(self,owner,kind,data,project_id=None):
         with self.connection() as c:
@@ -68,11 +73,23 @@ class Store:
             if existing:
                 if existing['body_hash'] != hashed: raise Conflict()
                 return existing
+            from s3geo_public.admin_settings import SCHEMAS,validate_section
+            rows=c.execute('SELECT DISTINCT ON(section) section,value,revision FROM admin_settings ORDER BY section,revision DESC').fetchall()
+            policy={section:validate_section(section,{}) for section in SCHEMAS}
+            revisions={}
+            for entry in rows:
+                policy[entry['section']]=validate_section(entry['section'],entry['value'])
+                revisions[entry['section']]=entry['revision']
+            operation=body.get('operation','auto')
+            if operation!='auto' and operation not in policy['capabilities']['enabled']:
+                raise Conflict('Analysis operation is disabled')
+            body['_policy']=policy
+            body['_settings_revisions']=revisions
             self._resource(c,owner,body['project_id'],'project')
             for ds in body['dataset_ids']:
                 if str(self._resource(c,owner,ds,'dataset')['project_id'])!=body['project_id']: raise NotFound()
             count=c.execute("SELECT count(*) AS n FROM jobs WHERE owner_id=%s AND status='queued'",(owner,)).fetchone()['n']
-            if count>=10: raise QuotaExceeded()
+            if count>=policy['execution']['max_queued_per_user']: raise QuotaExceeded()
             return c.execute('INSERT INTO jobs(id,owner_id,project_id,body,body_hash,idempotency_key) VALUES (%s,%s,%s,%s,%s,%s) RETURNING *',
                 (uuid4(),owner,body['project_id'],Jsonb(body),hashed,body['idempotency_key'])).fetchone()
     def job(self,owner,id):
@@ -91,9 +108,12 @@ class Store:
     def heartbeat(self,id):
         with self.connection() as c:
             return c.execute("UPDATE jobs SET lease_until=now()+interval '60 seconds',updated_at=now() WHERE id=%s AND status='running' RETURNING id",(id,)).fetchone() is not None
-    def finish(self,id,result=None,error=None):
+    def finish(self,id,result=None,error=None,reservation=None,bytes=None):
         with self.connection() as c:
-            c.execute("UPDATE jobs SET status=%s,result=%s,error_code=%s,updated_at=now() WHERE id=%s AND status='running'",('failed' if error else 'succeeded',Jsonb(result) if result is not None else None,error,id))
+            row=c.execute("UPDATE jobs SET status=%s,result=CASE WHEN %s THEN result ELSE %s END,error_code=%s,updated_at=now() WHERE id=%s AND status='running' RETURNING id",('failed' if error else 'succeeded',bool(error),Jsonb(result) if result is not None else None,error,id)).fetchone()
+            if row and not error and reservation is not None:
+                c.execute("UPDATE reservations SET bytes=%s,state='committed' WHERE id=%s",(bytes,reservation))
+            return bool(row)
     def issue_token(self,owner,name,scopes,days,pepper):
         if not 1<=days<=90: raise ValueError('Invalid expiry')
         key='s3geo_'+secrets.token_urlsafe(32)
@@ -117,6 +137,8 @@ class Store:
     def reserve(self,owner,bytes,limit=1073741824,storage_key=None):
         with self.connection() as c:
             self.lock_owner(c,owner)
+            override=c.execute('SELECT quota_bytes FROM users WHERE id=%s',(owner,)).fetchone()['quota_bytes']
+            if override is not None:limit=min(limit,override)
             used=c.execute("SELECT coalesce(sum(bytes),0) AS n FROM reservations WHERE owner_id=%s AND state IN ('pending','committed')",(owner,)).fetchone()['n']
             if bytes<0 or used+bytes>limit: raise QuotaExceeded()
             return c.execute('INSERT INTO reservations(id,owner_id,bytes,storage_key) VALUES (%s,%s,%s,%s) RETURNING id',(uuid4(),owner,bytes,storage_key)).fetchone()['id']

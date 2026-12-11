@@ -2,13 +2,13 @@ import json
 from uuid import UUID
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
-from s3geo_public.resources import Submission,require_scope,public_dataset,job_public
+from s3geo_public.resources import Submission,require_scope,public_dataset,job_public,public_result,compatible_datasets
 
 SCOPES={'list_projects':'projects:read','list_datasets':'datasets:read','describe_dataset':'datasets:read',
         'preview_analysis':'analysis:preview','run_analysis':'analysis:run','get_analysis_status':'results:read','get_analysis_results':'results:read'}
 
 class ToolService:
-    def __init__(self,store):self.store=store
+    def __init__(self,store,settings=None):self.store=store;self.settings=settings
     def call(self,user,name,args):
         if name not in SCOPES:raise ValueError('unknown_tool')
         require_scope(user,SCOPES[name]);owner=str(user.user_id)
@@ -27,25 +27,34 @@ class ToolService:
             submission=Submission.model_validate(dict(args,idempotency_key=args.get('idempotency_key','preview')))
             payload=submission.model_dump(mode='json')
             self.store.resource(owner,payload['project_id'],'project')
+            rows=[]
             for ds in payload['dataset_ids']:
                 row=self.store.resource(owner,ds,'dataset')
+                rows.append(row)
                 if str(row['project_id'])!=payload['project_id']:
                     from s3geo_public.store import NotFound
                     raise NotFound()
-            valid=len(payload['dataset_ids'])==1
+            compatible_datasets(submission,rows)
+            valid=bool(payload['dataset_ids']) if submission.operation=='planned' else len(payload['dataset_ids'])==1
+            if submission.operation=='planned':
+                from s3geo_public.admin_settings import effective_section
+                valid=valid and bool(self.settings and self.settings.llm_api_key and effective_section(self.store,'execution')['llm_enabled'])
             if name=='preview_analysis':
-                result={'can_run':valid,'warnings':[] if valid else ['این نسخه به یک لایهٔ GeoJSON نیاز دارد'],
+                result={'can_run':valid,'warnings':[] if valid else ['Select compatible data and configure the required analysis provider.'],
                     'validation_only':True,'query':submission.query}
+                if valid and submission.operation=='planned':
+                    from s3geo_public.plan_preview import preview_plan
+                    result=preview_plan(self.settings,self.store,owner,submission,{section:effective_section(self.store,section) for section in ('execution','capabilities')})
             else:
-                if not valid:raise HTTPException(422,'یک لایهٔ GeoJSON انتخاب کنید')
+                if not valid:raise HTTPException(422,'Select compatible data and configure the analysis provider')
                 result=job_public(self.store.submit(owner,payload))
         else:
             job=self.store.job(owner,str(UUID(args['job_id'])))
             if name=='get_analysis_status':result=job_public(job)
             else:
-                if job['status']!='succeeded':raise HTTPException(409,'نتیجه آماده نیست')
-                result=job['result']
+                if job['status']!='succeeded':raise HTTPException(409,'Result is not ready')
+                result=public_result(job['result'])
         result=jsonable_encoder(result)
         if len(json.dumps(result,ensure_ascii=False).encode())>256*1024:
-            raise HTTPException(413,'برای دریافت خروجی کامل از صفحهٔ نتیجه استفاده کنید')
+            raise HTTPException(413,'Use the result page to download the complete output')
         return result
