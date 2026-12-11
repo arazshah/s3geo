@@ -83,6 +83,15 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
+          file: deploy/identity.Dockerfile
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          labels: org.opencontainers.image.source=https://github.com/arazshah/s3geo
+          tags: ghcr.io/arazshah/s3geo-identity:${{ github.sha }}
+          cache-from: type=gha,scope=identity
+          cache-to: type=gha,mode=max,scope=identity
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
           file: deploy/public-api.Dockerfile
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
           labels: org.opencontainers.image.source=https://github.com/arazshah/s3geo
@@ -119,6 +128,7 @@ jobs:
               raise SystemExit('Superseded release; refusing rollback')
           CHECK
           docker logout ghcr.io || true
+          docker manifest inspect ghcr.io/arazshah/s3geo-identity:$GITHUB_SHA > /dev/null
           docker manifest inspect ghcr.io/arazshah/s3geo-postgres:17.7-alpine > /dev/null
           docker manifest inspect ghcr.io/arazshah/s3geo-api:$GITHUB_SHA > /dev/null
           docker manifest inspect ghcr.io/arazshah/s3geo-frontend:$GITHUB_SHA > /dev/null
