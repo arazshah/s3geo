@@ -53,7 +53,10 @@ def run_isolated(job,root,timeout=900,executor=execute,heartbeat=None):
                 last=now
             process.join(.1)
         output=Path(root,'result.json')
-        if process.exitcode!=0 or not output.exists():return None,'analysis_failed'
+        if process.exitcode!=0 or not output.exists():
+            import logging
+            logging.getLogger(__name__).error('Analysis subprocess exitcode=%s output_present=%s',process.exitcode,output.exists())
+            return None,'analysis_failed'
         return json.loads(output.read_text(encoding='utf-8')),None
     finally:stop(process)
 
