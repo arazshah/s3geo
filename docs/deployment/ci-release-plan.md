@@ -6,3 +6,5 @@ Production PostgreSQL image is mirrored by CI to ghcr.io/arazshah/s3geo-postgres
 Identity compatibility fix: production host lacks x86-64-v2. Retain Keycloak 26.5.7 distribution but run it on Temurin Java21 Ubuntu Jammy rather than UBI9 glibc. Publish a dedicated identity image through the same tested release pipeline.
 
 Production CPU verification found NumPy2.5.5 wheel requires X86_V2, unavailable on this host. Pin NumPy2.2.6 and smoke-import NumPy/Shapely/GeoPandas during image build. Verify upload and MCP worker calculation on production after release; CI hardware alone cannot prove compatibility with the production CPU.
+
+Live MCP test with user-provided 238-MultiPolygon GeoJSON reproduced worker exit1 before executor. Root cause: worker is legitimately PID1 in Docker; child mistakenly treats PPID1 as orphan. Pass expected parent PID into child and compare it after setting parent-death signal. Preserve parent-death kill behavior without rejecting container PID1.

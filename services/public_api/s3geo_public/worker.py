@@ -7,12 +7,12 @@ import time
 from pathlib import Path
 from s3geo_public.core_adapter import execute
 
-def _child(job,root,executor):
+def _child(job,root,executor,parent_pid=None):
     if hasattr(os,'setsid'):os.setsid()
     if __import__('sys').platform=='linux':
         import ctypes
         ctypes.CDLL(None).prctl(1,signal.SIGKILL)
-        if os.getppid()==1:os._exit(1)
+        if parent_pid is not None and os.getppid()!=parent_pid:os._exit(1)
     os.environ['OPENBLAS_NUM_THREADS']='1';os.environ['OMP_NUM_THREADS']='1'
     import resource
     resource.setrlimit(resource.RLIMIT_FSIZE,(250*1024*1024,250*1024*1024))
@@ -40,7 +40,7 @@ def stop(process):
 
 def run_isolated(job,root,timeout=900,executor=execute,heartbeat=None):
     Path(root).mkdir(parents=True,exist_ok=True)
-    process=multiprocessing.get_context('spawn').Process(target=_child,args=(job,root,executor))
+    process=multiprocessing.get_context('spawn').Process(target=_child,args=(job,root,executor,os.getpid()))
     started=time.monotonic();last=started
     process.start()
     try:
