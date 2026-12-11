@@ -18,3 +18,11 @@ frontend/dist/
 
 *.pyc
 __pycache__/
+
+# Local QA and packaging artifacts.
+.playwright-cli/
+output/
+services/public_api/*.egg-info/
+services/public_api/build/
+services/public_api/dist/
+!.env.coolify.example
