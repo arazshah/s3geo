@@ -4,3 +4,5 @@ After a push/merge to main, existing backend/frontend validation must pass befor
 Production PostgreSQL image is mirrored by CI to ghcr.io/arazshah/s3geo-postgres:17.7-alpine to bypass the server's timing-out Docker Hub mirror. Only the two S3Geo database services change image source; no database version, volume, or server Docker configuration changes.
 
 Identity compatibility fix: production host lacks x86-64-v2. Retain Keycloak 26.5.7 distribution but run it on Temurin Java21 Ubuntu Jammy rather than UBI9 glibc. Publish a dedicated identity image through the same tested release pipeline.
+
+Production CPU verification found NumPy2.5.5 wheel requires X86_V2, unavailable on this host. Pin NumPy2.2.6 and smoke-import NumPy/Shapely/GeoPandas during image build. Verify upload and MCP worker calculation on production after release; CI hardware alone cannot prove compatibility with the production CPU.
