@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Callable
 from uuid import UUID, NAMESPACE_URL, uuid5
+import logging
 import jwt
 
 class AuthenticationError(ValueError):
@@ -33,4 +34,5 @@ class TokenValidator:
             return Principal(uuid5(NAMESPACE_URL, self.issuer+'\x00'+claims['sub']),
                 claims['sub'], self.issuer, frozenset(claims.get('scope','').split()))
         except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
+            logging.getLogger(__name__).warning('Access token rejected exception=%s',type(exc).__name__)
             raise AuthenticationError('invalid_token') from exc
