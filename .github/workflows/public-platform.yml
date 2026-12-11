@@ -1,0 +1,69 @@
+name: Validate public platform
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: s3geo
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd 'pg_isready -U s3geo -d test' --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r services/public_api/requirements.lock
+      - name: Install reviewed core commit
+        run: |
+          python - <<'PY'
+          import json,subprocess,re
+          lock=json.load(open('core.lock.json'))
+          assert lock['repository']=='https://github.com/arazshah/smart_spatial_system.git'
+          assert re.fullmatch('[a-f0-9]{40}',lock['commit'])
+          subprocess.run(['pip','install','--no-deps','git+'+lock['repository']+'@'+lock['commit']],check=True)
+          PY
+      - name: Backend, database, worker and MCP tests
+        env:
+          PYTHONPATH: services/public_api
+          S3GEO_TEST_DATABASE_URL: postgresql://s3geo:local-ci-only@localhost:5432/test
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m pytest services/public_api/tests backend/tests/test_coolify_compose_isolation.py -q
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --run
+      - run: npm run lint
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+  images:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/public-api.Dockerfile -t s3geo-public-validation .
+      - run: docker build -f deploy/frontend.Dockerfile -t s3geo-frontend-validation .
+# No SSH or automatic production deployment. Coolify owns production rollout.

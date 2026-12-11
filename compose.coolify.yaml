@@ -1,0 +1,313 @@
+# Release candidate: public OAuth, image builds and Coolify verification required before production.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/public-api.Dockerfile
+    restart: unless-stopped
+    environment:
+      S3GEO_ISSUER: ${S3GEO_ISSUER:?Set the public Keycloak realm HTTPS URL}
+      S3GEO_AUDIENCE: ${S3GEO_AUDIENCE:-https://mcp.s3geo.com/mcp}
+      S3GEO_DATABASE_PASSWORD: ${S3GEO_DB_PASSWORD:?Set a unique database password}
+      S3GEO_SESSION_KEY: ${S3GEO_SESSION_KEY:?Set a Fernet encryption key}
+      S3GEO_TOKEN_PEPPER: ${S3GEO_TOKEN_PEPPER:?Set at least 32 random characters}
+      S3GEO_WEB_CLIENT_SECRET: ${S3GEO_WEB_CLIENT_SECRET:?Set a random OIDC client
+        secret}
+      S3GEO_RUNTIME_DIR: /app/var
+    expose:
+    - '8000'
+    networks:
+    - application
+    - data
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 768M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+    - runtime:/app/var
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp:size=256m,mode=1777
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ''
+        VITE_API_RUN_PATH: /api/v1/query
+        VITE_API_PREVIEW_PATH: /api/v1/planner/intent
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose:
+    - '80'
+    networks:
+    - application
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    environment:
+      S3GEO_TRUSTED_PROXY_CIDR: ${S3GEO_TRUSTED_PROXY_CIDR:?Set only the actual Coolify
+        proxy address or subnet}
+  database:
+    image: postgres:17.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: s3geo
+      POSTGRES_USER: s3geo
+      POSTGRES_PASSWORD: ${S3GEO_DB_PASSWORD:?Set a unique database password}
+    volumes:
+    - database:/var/lib/postgresql/data
+    networks:
+    - data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U s3geo -d s3geo
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  identity:
+    image: quay.io/keycloak/keycloak:26.5.7
+    command:
+    - start
+    - --http-enabled=true
+    - --http-port=8080
+    - --health-enabled=true
+    - --import-realm
+    restart: unless-stopped
+    expose:
+    - '8080'
+    networks:
+    - application
+    - identity_data
+    environment:
+      KC_HOSTNAME: ${S3GEO_AUTH_ORIGIN:?Set the public identity HTTPS origin}
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${S3GEO_IDENTITY_DB_PASSWORD:?Set a separate identity DB password}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${S3GEO_IDENTITY_ADMIN:?Set bootstrap admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${S3GEO_IDENTITY_ADMIN_PASSWORD:?Set unique bootstrap
+        password}
+      S3GEO_WEB_CLIENT_SECRET: ${S3GEO_WEB_CLIENT_SECRET:?Set a random OIDC client
+        secret}
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    volumes:
+    - ./deploy/keycloak/s3geo-realm.json:/opt/keycloak/data/import/s3geo-realm.json:ro
+  identity-db:
+    image: postgres:17.7-alpine
+    restart: unless-stopped
+    networks:
+    - identity_data
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${S3GEO_IDENTITY_DB_PASSWORD:?Set a separate identity DB
+        password}
+    volumes:
+    - identity_database:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U keycloak -d keycloak
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/public-api.Dockerfile
+    restart: unless-stopped
+    environment:
+      S3GEO_ISSUER: ${S3GEO_ISSUER:?Set the public Keycloak realm HTTPS URL}
+      S3GEO_AUDIENCE: ${S3GEO_AUDIENCE:-https://mcp.s3geo.com/mcp}
+      S3GEO_DATABASE_PASSWORD: ${S3GEO_DB_PASSWORD:?Set a unique database password}
+      S3GEO_SESSION_KEY: ${S3GEO_SESSION_KEY:?Set a Fernet encryption key}
+      S3GEO_TOKEN_PEPPER: ${S3GEO_TOKEN_PEPPER:?Set at least 32 random characters}
+      S3GEO_WEB_CLIENT_SECRET: ${S3GEO_WEB_CLIENT_SECRET:?Set a random OIDC client
+        secret}
+      S3GEO_RUNTIME_DIR: /app/var
+    networks:
+    - application
+    - data
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1536M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+    - runtime:/app/var
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp:size=256m,mode=1777
+    command:
+    - python
+    - -m
+    - s3geo_public.worker
+    healthcheck:
+      disable: true
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/public-api.Dockerfile
+    restart: 'no'
+    environment:
+      S3GEO_ISSUER: ${S3GEO_ISSUER:?Set the public Keycloak realm HTTPS URL}
+      S3GEO_AUDIENCE: ${S3GEO_AUDIENCE:-https://mcp.s3geo.com/mcp}
+      S3GEO_DATABASE_PASSWORD: ${S3GEO_DB_PASSWORD:?Set a unique database password}
+      S3GEO_SESSION_KEY: ${S3GEO_SESSION_KEY:?Set a Fernet encryption key}
+      S3GEO_TOKEN_PEPPER: ${S3GEO_TOKEN_PEPPER:?Set at least 32 random characters}
+      S3GEO_WEB_CLIENT_SECRET: ${S3GEO_WEB_CLIENT_SECRET:?Set a random OIDC client
+        secret}
+      S3GEO_RUNTIME_DIR: /app/var
+    networks:
+    - application
+    - data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+    - runtime:/app/var
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp:size=256m,mode=1777
+    command:
+    - python
+    - -m
+    - s3geo_public.manage
+    - migrate
+    healthcheck:
+      disable: true
+  maintenance:
+    build:
+      context: .
+      dockerfile: deploy/public-api.Dockerfile
+    restart: unless-stopped
+    environment:
+      S3GEO_ISSUER: ${S3GEO_ISSUER:?Set the public Keycloak realm HTTPS URL}
+      S3GEO_AUDIENCE: ${S3GEO_AUDIENCE:-https://mcp.s3geo.com/mcp}
+      S3GEO_DATABASE_PASSWORD: ${S3GEO_DB_PASSWORD:?Set a unique database password}
+      S3GEO_SESSION_KEY: ${S3GEO_SESSION_KEY:?Set a Fernet encryption key}
+      S3GEO_TOKEN_PEPPER: ${S3GEO_TOKEN_PEPPER:?Set at least 32 random characters}
+      S3GEO_WEB_CLIENT_SECRET: ${S3GEO_WEB_CLIENT_SECRET:?Set a random OIDC client
+        secret}
+      S3GEO_RUNTIME_DIR: /app/var
+    networks:
+    - data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+    - runtime:/app/var
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    tmpfs:
+    - /tmp:size=256m,mode=1777
+    command:
+    - python
+    - -m
+    - s3geo_public.maintenance
+    - --apply
+    - --loop
+    healthcheck:
+      disable: true
+networks:
+  application: {}
+  data:
+    internal: true
+  identity_data:
+    internal: true
+volumes:
+  database: {}
+  identity_database: {}
+  runtime: {}
