@@ -1,3 +1,4 @@
+import logging
 import base64
 import hashlib
 import hmac
@@ -32,12 +33,17 @@ def routes(settings,sessions,oidc,validator,principal):
         flow=sessions.consume(request.cookies.get(FLOW))
         if not flow or not state or not hmac.compare_digest(flow['state'],state) or not code:
             raise HTTPException(400,'درخواست ورود معتبر نیست')
+        stage='token_exchange'
         try:
             tokens=oidc.exchange(grant_type='authorization_code',code=code,code_verifier=flow['verifier'],redirect_uri=flow['redirect_uri'])
+            stage='id_token_validation'
             oidc.verify_id(tokens['id_token'],flow['nonce'])
+            stage='access_token_validation'
             user=validator.validate(tokens['access_token'])
+            stage='account_status'
             if sessions.store.is_disabled(str(user.user_id)):raise ValueError()
-        except Exception:
+        except Exception as exc:
+            logging.getLogger(__name__).warning('OIDC callback failed stage=%s exception=%s',stage,type(exc).__name__)
             raise HTTPException(400,'ورود تأیید نشد') from None
         old=request.cookies.get(COOKIE)
         sessions.revoke(old)
