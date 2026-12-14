@@ -21,9 +21,12 @@ def routes(settings,sessions,oidc,validator,principal):
         value={'state':state,'verifier':verifier,'nonce':nonce,'return_to':safe_return_path(return_to),'redirect_uri':origin+'/api/v1/auth/callback'}
         cookie=sessions.create(value,seconds=600)
         challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
-        response=RedirectResponse(oidc.base+'/auth?'+urlencode({'response_type':'code',
+        auth_params={'response_type':'code',
             'client_id':settings.web_client_id,'redirect_uri':value['redirect_uri'],'scope':'openid projects:read datasets:read analysis:preview analysis:run results:read',
-            'state':state,'nonce':nonce,'code_challenge':challenge,'code_challenge_method':'S256'}),status_code=302)
+            'state':state,'nonce':nonce,'code_challenge':challenge,'code_challenge_method':'S256'}
+        if value['return_to']=='/admin' or value['return_to'].startswith('/admin/'):
+            auth_params.update(prompt='login',max_age='0')
+        response=RedirectResponse(oidc.base+'/auth?'+urlencode(auth_params),status_code=302)
         response.set_cookie(FLOW,cookie,secure=True,httponly=True,samesite='lax',max_age=600,path='/')
         response.headers['Cache-Control']='no-store'
         return response

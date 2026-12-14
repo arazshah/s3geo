@@ -11,6 +11,8 @@ class StoragePolicy(Policy):
 class ExecutionPolicy(Policy):
     timeout_seconds:int=Field(default=120,ge=1,le=600)
     llm_enabled:bool=False
+    # UTC daily requests per authenticated user, including previews/repairs/tests.
+    model_requests_per_day:int=Field(default=100,ge=0,le=10000)
     model:str=Field(default='gpt-4o-mini',min_length=1,max_length=100,pattern=r'^[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?$')
     max_queued_per_user:int=Field(default=10,ge=1,le=100)
 class CapabilitiesPolicy(Policy):

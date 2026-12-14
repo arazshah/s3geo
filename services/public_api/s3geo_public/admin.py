@@ -63,6 +63,63 @@ def routes(settings,store,principal):
         try:return db.write_settings(actor,section,body.expected_revision,body.value,body.reason)
         except ValueError:raise HTTPException(422,'Invalid settings value') from None
         except PermissionError:raise HTTPException(403,'Administrative role changed') from None
+    def vault(ctx):
+        require(ctx,'settings:write')
+        if ctx[1]['role']!='owner':raise HTTPException(403,'Owner role required')
+        from s3geo_public.integrations import IntegrationStore
+        return IntegrationStore(store,settings.session_key)
+    @router.get('/integrations')
+    def integrations(ctx=Depends(access)):
+        return vault(ctx).list()
+    @router.put('/integrations/{section}')
+    def integration_write(section:str,body:SettingsChange,ctx=Depends(access)):
+        manager=vault(ctx)
+        if section not in ('smtp','llm','s3'):raise HTTPException(422,'Unknown integration')
+        try:return manager.write(str(ctx[0].user_id),section,body.expected_revision,body.value,body.reason)
+        except ValueError:raise HTTPException(422,'Invalid integration settings') from None
+        except PermissionError:raise HTTPException(403,'Owner role required') from None
+    @router.post('/integrations/smtp/sync')
+    def integration_sync(body:SettingsChange,ctx=Depends(access)):
+        manager=vault(ctx);actor=str(ctx[0].user_id)
+        try:return manager.sync_smtp(actor,body.expected_revision,body.reason,settings)
+        except Conflict:raise
+        except PermissionError:raise HTTPException(403,'Owner role required') from None
+        except Exception:
+            with store.connection() as c:db.audit(c,actor,'integration_identity_sync','smtp',body.reason,body.expected_revision,outcome='failure')
+            raise HTTPException(502,'Identity SMTP synchronization failed; check server bootstrap and saved configuration') from None
+    @router.post('/integrations/{section}/test')
+    def integration_test(section:str,body:Change,ctx=Depends(access)):
+        manager=vault(ctx)
+        actor=str(ctx[0].user_id)
+        if section not in ('smtp','llm','s3'):raise HTTPException(422,'Unknown integration')
+        _,value=manager.read(section)
+        if not value:raise HTTPException(422,'Save integration settings first')
+        try:
+            if section=='smtp':
+                import smtplib,ssl
+                if not value['starttls'] and value['port']!=465:raise ValueError('TLS required')
+                factory=smtplib.SMTP_SSL if value['port']==465 else smtplib.SMTP
+                options={'timeout':10}
+                if value['port']==465:options['context']=ssl.create_default_context()
+                with factory(value['host'],value['port'],**options) as connection:
+                    connection.ehlo()
+                    if value['port']!=465:
+                        connection.starttls(context=ssl.create_default_context());connection.ehlo()
+                    if value.get('username'):connection.login(value['username'],value.get('password',''))
+                result={'ok':True,'identity_email_ready':False,'status':'connection_verified_identity_sync_required'}
+            elif section=='llm':
+                from s3geo_public.llm_client import HostLLMClient
+                from s3geo_public.model_usage import ModelUsage
+                HostLLMClient(usage=ModelUsage(store,actor,purpose='admin_test'),api_key=value.get('api_key'),base_url=value['base_url'],model=value['model'],timeout=10).complete([{'role':'user','content':'Return a JSON object with ok=true.'}],max_tokens=32)
+                result={'ok':True,'status':'provider_connection_verified'}
+            else:
+                from s3geo_public.storage import StorageService
+                result=StorageService(settings).test_connection()
+        except Exception:
+            with store.connection() as c:db.audit(c,actor,'integration_test',section,body.reason,outcome='failure')
+            raise HTTPException(502,'Integration connection test failed') from None
+        with store.connection() as c:db.audit(c,actor,'integration_test',section,body.reason,outcome='success')
+        return result
     @router.get('/jobs')
     def jobs(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0),ctx=Depends(access)):
         require(ctx,'jobs:read');return db.jobs(limit,offset)

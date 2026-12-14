@@ -1,0 +1,24 @@
+(node:270121) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> frontend@0.8.0 test:e2e
+> playwright test
+
+[WebServer] (node:270159) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:270159) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+[WebServer] (node:270205) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 2 workers
+
+(node:270295) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:270294) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [mobile] › e2e/host-integration.spec.js:5:45 › host session and CSRF preserve the complete workbench on query expiry (3.5s)
+  ✓  2 [desktop] › e2e/host-integration.spec.js:5:45 › host session and CSRF preserve the complete workbench on query expiry (4.1s)
+  ✓  3 [mobile] › e2e/host-integration.spec.js:5:45 › host session and CSRF preserve the complete workbench on outputs expiry (2.9s)
+  ✓  4 [desktop] › e2e/host-integration.spec.js:5:45 › host session and CSRF preserve the complete workbench on outputs expiry (3.0s)
+
+  4 passed (9.8s)

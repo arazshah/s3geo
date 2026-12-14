@@ -1,3 +1,4 @@
+import IntegrationSettings from './IntegrationSettings';
 import { useEffect, useState } from "react";
 import { request, type Me } from "./api";
 type AdminIdentity = { role: string; permissions: string[] };
@@ -38,6 +39,9 @@ const sections = [
   ["storage", "Storage & quotas"],
   ["capabilities", "Capabilities & plugins"],
   ["execution", "Models & execution"],
+  ["llm", "LLM provider credentials"],
+  ["smtp", "SMTP & email"],
+  ["s3", "S3 connection"],
   ["jobs", "Jobs & results"],
   ["mcp", "MCP & API"],
   ["connectors", "Connectors"],
@@ -107,7 +111,9 @@ export default function Admin({
       <section className="admin-content">
         <p className="eyebrow">ADMINISTRATION / {section.toUpperCase()}</p>
         <h1>{sections.find((s) => s[0] === section)?.[1]}</h1>
-        {section === "overview" ? (
+        {section === "llm" || section === "smtp" || section === "s3" ? (
+          <IntegrationSettings key={section} section={section} csrf={me!.csrf_token} owner={identity.role === "owner"} />
+        ) : section === "overview" ? (
           <Overview />
         ) : section === "users" ? (
           <Users csrf={me!.csrf_token} canEdit={identity.role === "owner"} />

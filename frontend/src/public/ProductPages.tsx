@@ -104,7 +104,7 @@ export function Landing() {
             result.
           </p>
           <div className="actions">
-            <a className="primary-link" href="/workspace">
+            <a className="primary-link" href="https://live.s3geo.com/">
               Open workbench <span aria-hidden="true">↗</span>
             </a>
             <a className="secondary-link" href="/developers">
@@ -142,7 +142,7 @@ export function Landing() {
           <a href="/capabilities">Explore capabilities →</a>
         </article>
         <div className="channel-list">
-          <a href="/workspace">
+          <a href="https://live.s3geo.com/">
             <strong>Live workbench</strong>
             <span>Projects, data, maps and analysis ↗</span>
           </a>
@@ -217,7 +217,7 @@ export function Capabilities() {
       ) : (
         !error && <p role="status">Loading capability catalog…</p>
       )}
-      <a href="/workspace" className="primary-link">
+      <a href="https://live.s3geo.com/" className="primary-link">
         Open workbench
       </a>
     </article>
@@ -367,7 +367,7 @@ export function UseCases() {
         routing, raster and multi-step workflows depend on configured runtime
         capabilities.
       </p>
-      <a href="/workspace" className="primary-link">
+      <a href="https://live.s3geo.com/" className="primary-link">
         Start a project
       </a>
     </article>

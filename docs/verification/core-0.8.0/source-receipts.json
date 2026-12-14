@@ -1,0 +1,22 @@
+{
+  "HOST_INTEGRATION.md": {
+    "url": "https://raw.githubusercontent.com/arazshah/smart_spatial_system/f76faf99133c50e51c688c1bb8dbc7590b5f5a1d/docs/HOST_INTEGRATION.md",
+    "sha256": "2ac95c41d420786fd056971a492fe866f8f276dc57e3862843ee389e70ffdf9c"
+  },
+  "HOST_API_MATRIX.md": {
+    "url": "https://raw.githubusercontent.com/arazshah/smart_spatial_system/f76faf99133c50e51c688c1bb8dbc7590b5f5a1d/docs/HOST_API_MATRIX.md",
+    "sha256": "8cf353ccdace89077558cc0d757dab1bae037fbffa979ace6d1ba6c59191bdda"
+  },
+  "HOST_API_SCHEMAS.md": {
+    "url": "https://raw.githubusercontent.com/arazshah/smart_spatial_system/f76faf99133c50e51c688c1bb8dbc7590b5f5a1d/docs/HOST_API_SCHEMAS.md",
+    "sha256": "f7eea5f7ddf0f954af144bbde454cfa01808ee8a3afd44b8dd39a72ec3b46b82"
+  },
+  "MIGRATION_0_7_TO_0_8.md": {
+    "url": "https://raw.githubusercontent.com/arazshah/smart_spatial_system/f76faf99133c50e51c688c1bb8dbc7590b5f5a1d/docs/MIGRATION_0_7_TO_0_8.md",
+    "sha256": "ab4f2b2ba174685b54c276e7d51f4e7df1e8977e57021904483b66a47bede193"
+  },
+  "HOST_INTEGRATION_VALIDATION.md": {
+    "url": "https://raw.githubusercontent.com/arazshah/smart_spatial_system/f76faf99133c50e51c688c1bb8dbc7590b5f5a1d/docs/HOST_INTEGRATION_VALIDATION.md",
+    "sha256": "bdc138540bfc61c8d41e99bb7678ab05a74576657619f43731fe06d37c4e10d5"
+  }
+}

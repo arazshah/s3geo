@@ -1,0 +1,18 @@
+(node:325) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> frontend@0.8.0 build
+> vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 76 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:   0.29 kB
+dist/assets/index-Bjh-j0eM.css  163.45 kB │ gzip:  30.80 kB
+dist/assets/index-DdcPG5cC.js   495.49 kB │ gzip: 144.76 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/api/client.js is dynamically imported by src/App.jsx but also statically imported by src/App.jsx, src/components/ArtifactLink.jsx, src/components/InspectorPanel.jsx, src/components/PluginConfigModal.jsx, src/components/PluginManagerPanel.jsx, dynamic import will not move module into another chunk.
+
+✓ built in 301ms

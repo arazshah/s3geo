@@ -1,0 +1,7 @@
+{
+  "host": "t1.mail.chabokan.net",
+  "port": 587,
+  "starttls": true,
+  "username": "no-reply@postgis.ir",
+  "from_email": "no-reply@postgis.ir"
+}

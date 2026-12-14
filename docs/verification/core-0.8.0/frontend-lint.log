@@ -1,0 +1,19 @@
+(node:301) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> frontend@0.8.0 lint
+> eslint .
+
+
+/tmp/s3geo-core-080-acceptance/source/smart_spatial_system-0.8.0/frontend/src/App.jsx
+  421:6  warning  React Hook useEffect has missing dependencies: 'refreshProjects' and 'refreshUploads'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+/tmp/s3geo-core-080-acceptance/source/smart_spatial_system-0.8.0/frontend/src/components/MapStage.jsx
+  232:6  warning  React Hook useEffect has a missing dependency: 'collections'. Either include it or remove the dependency array   react-hooks/exhaustive-deps
+  563:6  warning  React Hook useMemo has a missing dependency: 'normalizeStyle'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/tmp/s3geo-core-080-acceptance/source/smart_spatial_system-0.8.0/frontend/src/components/WorkbenchDrawer.jsx
+  375:9  warning  The 'safeUploads' conditional could make the dependencies of useMemo Hook (at line 383) change on every render. Move it inside the useMemo callback. Alternatively, wrap the initialization of 'safeUploads' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  376:9  warning  The 'safeRequests' conditional could make the dependencies of useMemo Hook (at line 399) change on every render. To fix this, wrap the initialization of 'safeRequests' in its own useMemo() Hook                                       react-hooks/exhaustive-deps
+
+✖ 5 problems (0 errors, 5 warnings)

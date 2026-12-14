@@ -1,13 +1,13 @@
-"""Build the exact reviewed core commit without copying its source into this repository."""
+"""Download the pinned published wheel and verify its release checksum."""
+import hashlib
 import json
-import re
-import subprocess
 from pathlib import Path
+import subprocess
+
 lock=json.loads(Path('/build/core.lock.json').read_text())
-if lock['repository']!='https://github.com/arazshah/smart_spatial_system.git' or not re.fullmatch('[a-f0-9]{40}',lock['commit']):
+if lock['repository']!='https://github.com/arazshah/smart_spatial_system.git' or lock['version']!='0.8.0':
     raise SystemExit('Invalid core lock')
-subprocess.run(['git','init','/build/core'],check=True)
-subprocess.run(['git','-C','/build/core','remote','add','origin',lock['repository']],check=True)
-subprocess.run(['git','-C','/build/core','fetch','--depth','1','origin',lock['commit']],check=True)
-subprocess.run(['git','-C','/build/core','checkout','--detach','FETCH_HEAD'],check=True)
-subprocess.run(['python','-m','pip','wheel','--no-deps','--wheel-dir','/wheels','/build/core'],check=True)
+subprocess.run(['python','-m','pip','download','--no-deps','--only-binary=:all:','--dest','/wheels','smart_spatial_system=='+lock['version']],check=True)
+wheels=list(Path('/wheels').glob('*.whl'))
+if len(wheels)!=1 or hashlib.sha256(wheels[0].read_bytes()).hexdigest()!=lock['wheel_sha256']:
+    raise SystemExit('Published wheel checksum mismatch')

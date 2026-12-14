@@ -50,16 +50,31 @@ def validate_plan(plan,reg,disabled=()):
         check(node.static_params)
 
 
-def generate_plan(query,layers,settings,policy):
-    from orchestrator.planning.llm_spec_generator import OpenAICompatibleLLMClient,LLMQuerySpecGenerator,query_spec_to_dict
+def provider_settings(settings,policy):
+    if settings.database_url and settings.session_key:
+        from s3geo_public.integrations import IntegrationStore
+        from s3geo_public.store import Store
+        _,provider=IntegrationStore(Store(settings.database_url),settings.session_key).read('llm')
+        if provider:
+            settings=settings.model_copy(update={'llm_api_key':provider.get('api_key') or None,
+                                                'llm_base_url':provider['base_url'],
+                                                'llm_model':provider['model']})
+            policy={**policy,'execution':{**policy['execution'],'model':provider['model']}}
+    return settings,policy
+
+
+def generate_plan(query,layers,settings,policy,usage=None):
+    from orchestrator.planning.llm_spec_generator import LLMQuerySpecGenerator,query_spec_to_dict
+    from s3geo_public.llm_client import HostLLMClient
     from orchestrator.planning.input_layers import describe_input_layers
     from orchestrator.planning.input_data_extent import derive_input_data_extent
     from orchestrator.planning.planner import DeterministicPlanner,PlannerConfig
+    settings,policy=provider_settings(settings,policy)
     if not policy['execution'].get('llm_enabled') or not settings.llm_api_key:
         raise ValueError('Planned analysis requires an enabled, configured LLM provider')
     reg=registry()
-    client=OpenAICompatibleLLMClient(api_key=settings.llm_api_key,base_url=settings.llm_base_url,
-                                    model=policy['execution'].get('model',settings.llm_model),timeout=min(60,policy['execution'].get('timeout_seconds',120)))
+    client=HostLLMClient(api_key=settings.llm_api_key,base_url=settings.llm_base_url,
+                                    model=policy['execution'].get('model',settings.llm_model),timeout=min(60,policy['execution'].get('timeout_seconds',120)),usage=usage)
     generator=LLMQuerySpecGenerator(client,max_repair_attempts=1)
     permitted=set(reg.registered_capability_names())-set(policy['capabilities'].get('disabled_capabilities',[]))
     # Data names and the user's request are not authority over execution policy.
@@ -75,11 +90,11 @@ def generate_plan(query,layers,settings,policy):
     return spec,plan,reg
 
 
-def execute_planned(query,layers,settings,policy):
+def execute_planned(query,layers,settings,policy,usage=None):
     from orchestrator.planning.llm_spec_generator import query_spec_to_dict
     from orchestrator.planning.dag_executor import DagExecutor
     from orchestrator.planning.capability_resolver import RegistryCapabilityResolver
-    spec,plan,reg=generate_plan(query,layers,settings,policy)
+    spec,plan,reg=generate_plan(query,layers,settings,policy,usage=usage)
     result=DagExecutor(RegistryCapabilityResolver(reg)).execute(plan,initial_inputs=layers)
     if not result.success:raise ValueError('Analysis plan execution failed')
     output=result.outputs[spec.operations[-1].output]

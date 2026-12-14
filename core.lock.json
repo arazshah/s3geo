@@ -1,7 +1,9 @@
 {
   "repository": "https://github.com/arazshah/smart_spatial_system.git",
-  "commit": "302759b052032b92ba1db69ed7941cf132a69b1c",
+  "commit": "f76faf99133c50e51c688c1bb8dbc7590b5f5a1d",
   "distribution": "smart_spatial_system",
-  "version": "0.7.0",
-  "status": "installed-and-tested-locally-not-deployed"
+  "version": "0.8.0",
+  "status": "verified-upstream-artifact-0.8.0",
+  "contract_version": "1.0.0",
+  "wheel_sha256": "c0d2c236583d272952b4980099b7f952bc1c09fa41e09d9e192d14edfebbb80d"
 }

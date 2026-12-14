@@ -14,7 +14,7 @@ def test_preview_generates_validated_core_plan_without_execution(monkeypatch):
     from orchestrator.planning import llm_spec_generator as llm
     from orchestrator.planning.dag_executor import DagExecutor
     from s3geo_public.settings import Settings
-    monkeypatch.setattr(llm,'OpenAICompatibleLLMClient',lambda **kwargs:llm.StaticLLMClient(json.dumps(plan_spec())))
+    monkeypatch.setattr('s3geo_public.llm_client.HostLLMClient',lambda **kwargs:llm.StaticLLMClient(json.dumps(plan_spec())))
     def forbidden(*args,**kwargs):raise AssertionError('Preview must never execute capabilities')
     monkeypatch.setattr(DagExecutor,'execute',forbidden)
     settings=Settings(issuer='https://auth.example/realm',audience='https://mcp.example/mcp',llm_api_key='test-only')

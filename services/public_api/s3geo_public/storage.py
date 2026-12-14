@@ -11,6 +11,22 @@ class StorageService:
         self.client_factory=client_factory or self._client
 
     def _profile(self, name=None):
+        if getattr(self.settings,'database_url',None) and getattr(self.settings,'session_key',None) and (name is None or name.startswith('admin-s3-v')):
+            from s3geo_public.integrations import IntegrationStore
+            from s3geo_public.store import Store
+            revision=None
+            if name is not None:
+                revision=int(name.removeprefix('admin-s3-v'))
+                if revision<1:raise ValueError('Invalid storage profile')
+            selected,value=IntegrationStore(Store(self.settings.database_url),self.settings.session_key).read('s3',revision)
+            if selected:
+                return dict(value,backend='s3',profile_id='admin-s3-v'+str(selected))
+            if name is not None:raise ValueError('Storage profile is unavailable')
+        if name is not None and getattr(self.settings,'database_url',None) and getattr(self.settings,'session_key',None):
+            from s3geo_public.integrations import IntegrationStore
+            from s3geo_public.store import Store
+            _,legacy=IntegrationStore(Store(self.settings.database_url),self.settings.session_key).read('legacy_s3')
+            if name in legacy.get('profiles',{}):return dict(legacy['profiles'][name],backend='s3')
         current=getattr(self.settings,'storage_profile','local-v1')
         if name is None or name==current:
             return dict(backend=getattr(self.settings,'storage_backend','local'),bucket=getattr(self.settings,'s3_bucket',None),endpoint_url=getattr(self.settings,'s3_endpoint_url',None),region=getattr(self.settings,'s3_region','us-east-1'),access_key_id=getattr(self.settings,'s3_access_key_id',None),secret_access_key=getattr(self.settings,'s3_secret_access_key',None),addressing_style=getattr(self.settings,'s3_addressing_style','path'))
@@ -63,7 +79,7 @@ class StorageService:
         if not suffix or len(suffix)>20 or any(c not in '.abcdefghijklmnopqrstuvwxyz0123456789' for c in suffix.lower()):suffix='.bin'
         relative=category+'/'+uuid4().hex+suffix
         key='tenants/'+str(UUID(str(owner)))+'/'+relative
-        profile=self._profile();name=getattr(self.settings,'storage_profile','local-v1')
+        profile=self._profile();name=profile.get('profile_id',getattr(self.settings,'storage_profile','local-v1'))
         digest=hashlib.sha256()
         with source.open('rb') as stream:
             for block in iter(lambda:stream.read(1024*1024),b''):digest.update(block)

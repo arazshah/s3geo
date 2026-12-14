@@ -1,0 +1,1128 @@
+..F...FFFF.FF...................F........FFF.FFFFFFFF...FF........FF.... [ 67%]
+.........FF..FFF..FF.F.............                                      [100%]
+=================================== FAILURES ===================================
+_____________________ test_owner_protection_and_revisions ______________________
+
+    def test_owner_protection_and_revisions():
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('PostgreSQL required')
+        store=Store(url);store.migrate();admin=AdminStore(store);owner=uuid4()
+        admin.bootstrap_owner(owner)
+>       with pytest.raises(Conflict):admin.change_user(owner,owner,role='member',reason='test')
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_admin.py:30:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.admin_store.AdminStore object at 0x7fd0df31ed80>
+actor = UUID('58febac8-e60e-438e-b14c-ae124b218863')
+target = UUID('58febac8-e60e-438e-b14c-ae124b218863'), role = 'member'
+disabled = None, reason = 'test'
+quota_bytes = <object object at 0x7fd0e297a400>
+
+    def change_user(self,actor,target,role=None,disabled=None,reason='',quota_bytes=UNSET):
+        with self.store.connection() as c:
+            self.lock(c)
+            authority=c.execute('SELECT role FROM users WHERE id=%s AND disabled_at IS NULL AND deleted_at IS NULL',(actor,)).fetchone()
+>           if not authority or authority['role']!='owner':raise PermissionError()
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^
+E           PermissionError
+
+services/public_api/s3geo_public/admin_store.py:33: PermissionError
+____________ test_audit_preserves_revisions_without_setting_payload ____________
+
+    def test_audit_preserves_revisions_without_setting_payload():
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('PostgreSQL required')
+        store=Store(url);store.migrate();admin=AdminStore(store);owner=uuid4();admin.bootstrap_owner(owner)
+>       admin.write_settings(owner,'website',0,{'announcement':'First release'},'publish announcement')
+
+services/public_api/tests/test_admin.py:85:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/admin_store.py:56: in write_settings
+    self.authorize(c,actor,('owner',) if section=='storage' else ('owner','administrator'))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.admin_store.AdminStore object at 0x7fd0dd465c70>
+c = <psycopg.Connection [BAD] at 0x7fd0dd464680>
+actor = UUID('41f93cab-dbb9-4ff0-8402-790c3b4a27ab')
+roles = ('owner', 'administrator')
+
+    def authorize(self,c,actor,roles):
+        row=c.execute('SELECT role FROM users WHERE id=%s AND disabled_at IS NULL AND deleted_at IS NULL',(actor,)).fetchone()
+>       if not row or row['role'] not in roles:raise PermissionError()
+                                               ^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError
+
+services/public_api/s3geo_public/admin_store.py:20: PermissionError
+_____________ test_real_browser_session_csrf_and_pat_admin_denial ______________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0d7986570>, <s3geo_public.store.Store object at 0x7fd0dd4664e0>)
+
+    def test_real_browser_session_csrf_and_pat_admin_denial(web):
+        from test_web_auth import login
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json()
+        AdminStore(store).bootstrap_owner(me['user_id'])
+        # Existing fixture deliberately has no MFA assurance.
+        assert client.get('/api/v1/admin/me').status_code==403
+        client.app.state.settings.admin_require_mfa=False
+>       assert client.get('/api/v1/admin/me').status_code==200
+E       AssertionError: assert 403 == 200
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+E        +    where <Response [403 Forbidden]> = get('/api/v1/admin/me')
+E        +      where get = <starlette.testclient.TestClient object at 0x7fd0d7986570>.get
+
+services/public_api/tests/test_admin.py:104: AssertionError
+_______________ test_concurrent_owner_demotions_leave_one_owner ________________
+
+    def test_concurrent_owner_demotions_leave_one_owner():
+        from concurrent.futures import ThreadPoolExecutor
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('PostgreSQL required')
+        store=Store(url);store.migrate();admin=AdminStore(store);first,second=uuid4(),uuid4();admin.bootstrap_owner(first)
+        with store.connection() as c:c.execute("INSERT INTO users(id,role) VALUES (%s,'owner')",(second,))
+        def demote(owner):
+            try:admin.change_user(owner,owner,role='member',reason='step down');return 'changed'
+            except Conflict:return 'protected'
+>       with ThreadPoolExecutor(max_workers=2) as pool:outcomes=list(pool.map(demote,[first,second]))
+                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_admin.py:122:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/usr/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/usr/lib/python3.12/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/tests/test_admin.py:120: in demote
+    try:admin.change_user(owner,owner,role='member',reason='step down');return 'changed'
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.admin_store.AdminStore object at 0x7fd0d7747260>
+actor = UUID('6df02cd7-2d65-4bcf-932b-fa25bead97b2')
+target = UUID('6df02cd7-2d65-4bcf-932b-fa25bead97b2'), role = 'member'
+disabled = None, reason = 'step down'
+quota_bytes = <object object at 0x7fd0e297a400>
+
+    def change_user(self,actor,target,role=None,disabled=None,reason='',quota_bytes=UNSET):
+        with self.store.connection() as c:
+            self.lock(c)
+            authority=c.execute('SELECT role FROM users WHERE id=%s AND disabled_at IS NULL AND deleted_at IS NULL',(actor,)).fetchone()
+>           if not authority or authority['role']!='owner':raise PermissionError()
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^
+E           PermissionError
+
+services/public_api/s3geo_public/admin_store.py:33: PermissionError
+___________ test_storage_connection_failure_is_redacted_and_audited ____________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0d77ca9c0>, <s3geo_public.store.Store object at 0x7fd0d7791bb0>)
+
+    def test_storage_connection_failure_is_redacted_and_audited(web):
+        from test_web_auth import login
+        from unittest.mock import patch
+        client,store=web;login(client);me=client.get('/api/v1/auth/me').json()
+        AdminStore(store).bootstrap_owner(me['user_id']);client.app.state.settings.admin_require_mfa=False
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        with patch('s3geo_public.storage.StorageService.test_connection',side_effect=RuntimeError('credential-secret-value')):
+            response=client.post('/api/v1/admin/storage/test',json={'reason':'check profile'},headers=headers)
+>       assert response.status_code==502
+E       assert 403 == 502
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+services/public_api/tests/test_admin.py:135: AssertionError
+_________________ test_user_quota_override_enforced_and_reset __________________
+
+    def test_user_quota_override_enforced_and_reset():
+        from s3geo_public.store import QuotaExceeded
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('PostgreSQL required')
+        store=Store(url);store.migrate();admin=AdminStore(store);owner,member=uuid4(),uuid4();admin.bootstrap_owner(owner)
+        store.reserve(member,0)
+>       admin.change_user(owner,member,quota_bytes=1048576,reason='small allocation')
+
+services/public_api/tests/test_admin.py:157:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.admin_store.AdminStore object at 0x7fd0d7643b00>
+actor = UUID('09f54289-30e3-42f1-a415-fc9c3e712cea')
+target = UUID('d188daad-c430-4f18-9121-2c2399cb7967'), role = None
+disabled = None, reason = 'small allocation', quota_bytes = 1048576
+
+    def change_user(self,actor,target,role=None,disabled=None,reason='',quota_bytes=UNSET):
+        with self.store.connection() as c:
+            self.lock(c)
+            authority=c.execute('SELECT role FROM users WHERE id=%s AND disabled_at IS NULL AND deleted_at IS NULL',(actor,)).fetchone()
+>           if not authority or authority['role']!='owner':raise PermissionError()
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^
+E           PermissionError
+
+services/public_api/s3geo_public/admin_store.py:33: PermissionError
+_______________ test_quota_patch_distinguishes_omitted_from_null _______________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0d767c860>, <s3geo_public.store.Store object at 0x7fd0d76fd190>)
+
+    def test_quota_patch_distinguishes_omitted_from_null(web):
+        from test_web_auth import login
+        client,store=web;login(client);me=client.get('/api/v1/auth/me').json()
+        AdminStore(store).bootstrap_owner(me['user_id']);client.app.state.settings.admin_require_mfa=False
+        target=uuid4();store.reserve(target,0)
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        path='/api/v1/admin/users/'+str(target)
+>       assert client.patch(path,json={'quota_bytes':1048576,'reason':'set quota'},headers=headers).status_code==200
+E       AssertionError: assert 403 == 200
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+E        +    where <Response [403 Forbidden]> = patch('/api/v1/admin/users/e86d7824-2a1e-43be-b96e-3f8834ea85d7', json={'quota_bytes': 1048576, 'reason': 'set quota'}, headers={'Origin': 'https://mcp.s3geo.com', 'X-CSRF-Token': 'tn1uXyjfdIHLKQRl1KkZ_7xc7nGAw1utF5z-BOSV2cY'})
+E        +      where patch = <starlette.testclient.TestClient object at 0x7fd0d767c860>.patch
+
+services/public_api/tests/test_admin.py:173: AssertionError
+____________________ test_pinned_core_runs_on_owner_dataset ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0d4d7a4e0>
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_pinned_core_runs_on_owner0')
+
+    def test_pinned_core_runs_on_owner_dataset(monkeypatch,tmp_path):
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        store=Store(url);store.migrate();owner=str(uuid4())
+        root=tmp_path/'tenants'/owner;root.mkdir(parents=True)
+        data={'type':'FeatureCollection','features':[{'type':'Feature','geometry':{'type':'Polygon','coordinates':[[[0,0],[.01,0],[.01,.01],[0,.01],[0,0]]]},'properties':{'name':'one'}}]}
+        (root/'data.geojson').write_text(json.dumps(data))
+        project=store.create_resource(owner,'project',{'name':'test'})
+>       ds=store.create_resource(owner,'dataset',{'storage_key':'data.geojson'},project['id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_core_integration.py:15:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0cab1af30>
+c = <psycopg.Connection [BAD] at 0x7fd0d77c5160>
+owner = '819c971a-f5ff-4719-b49d-262ab22879e4'
+id = UUID('e0669d80-bf91-44cf-9ffd-32b1bd1af80d'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+__________________ test_owned_output_download_and_foreign_job __________________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c71a8d40>, <s3geo_public.store.Store object at 0x7fd0d4d7a5d0>)
+
+    def test_owned_output_download_and_foreign_job(web):
+        client,store=web;login(client)
+        user=client.get('/api/v1/auth/me').json()
+        owner=user['user_id']
+        prj=store.create_resource(owner,'project',{'name':'one'})
+>       ds=store.create_resource(owner,'dataset',{'name':'one'},prj['id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_downloads.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0d4d7a5d0>
+c = <psycopg.Connection [BAD] at 0x7fd0c7498c80>
+owner = '3018986b-9dfd-463c-87c7-4858b42051c2'
+id = UUID('6ab988c8-1010-493e-b4ed-6bf31c94ab42'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_______________ test_upload_analysis_worker_result_and_download ________________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c7246270>, <s3geo_public.store.Store object at 0x7fd0c71a95e0>)
+
+    def test_upload_analysis_worker_result_and_download(web):
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json()
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        project=client.post('/api/v1/projects',json={'name':'integration'},headers=headers).json()
+        data={'type':'FeatureCollection','features':[{'type':'Feature','properties':{'name':'one'},'geometry':{'type':'Polygon','coordinates':[[[51,35],[51.001,35],[51.001,35.001],[51,35.001],[51,35]]]}}]}
+        uploaded=client.post('/api/v1/uploads/vector',data={'project_id':project['id']},files={'file':('one.geojson',json.dumps(data),'application/geo+json')},headers=headers)
+>       assert uploaded.status_code==201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+services/public_api/tests/test_end_to_end.py:12: AssertionError
+_ test_legacy_import_requires_explicit_owner_is_dry_by_default_and_idempotent __
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_legacy_import_requires_ex0')
+
+    def test_legacy_import_requires_explicit_owner_is_dry_by_default_and_idempotent(tmp_path):
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        store=Store(url);store.migrate();owner=str(uuid4())
+        old=tmp_path/'old';old.mkdir();new=tmp_path/'new'
+        (old/'data.geojson').write_text(json.dumps({'type':'FeatureCollection','features':[]}))
+        manifest={'projects':[{'legacy_id':'one','owner_id':owner,'name':'one','datasets':[{'relative_path':'data.geojson'}]}]}
+        assert import_manifest(store,old,new,manifest)
+        assert store.list_resources(owner,'project')==[]
+        import_manifest(store,old,new,manifest,apply=True)
+>       import_manifest(store,old,new,manifest,apply=True)
+
+services/public_api/tests/test_legacy_import.py:17:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = <s3geo_public.store.Store object at 0x7fd0c7223470>
+source_root = PosixPath('/tmp/pytest-of-araz/pytest-32/test_legacy_import_requires_ex0/old')
+runtime_root = PosixPath('/tmp/pytest-of-araz/pytest-32/test_legacy_import_requires_ex0/new')
+manifest = {'projects': [{'legacy_id': 'one', 'owner_id': '8f33ddf6-8f89-4d9e-a53d-3fe204b34dc9', 'name': 'one', 'datasets': [{'relative_path': 'data.geojson'}]}]}
+apply = True
+
+    def import_manifest(store,source_root,runtime_root,manifest,apply=False):
+        source=Path(source_root).resolve();runtime=Path(runtime_root).resolve()
+        if runtime==source or runtime.is_relative_to(source):raise ValueError('Separate destination required')
+        prepared=[]
+        for project in manifest['projects']:
+            owner=str(UUID(project['owner_id']))
+            pid=uuid5(NAMESPACE_URL,'s3geo:legacy:'+owner+':'+project['legacy_id'])
+            datasets=[]
+            for entry in project.get('datasets',[]):
+                original=source/entry['relative_path'];path=original.resolve()
+                if original.is_symlink() or not path.is_relative_to(source) or not path.is_file() or path.suffix not in ('.json','.geojson'):raise ValueError('Invalid source path')
+                if path.stat().st_size>100*1024*1024:raise ValueError('Legacy file exceeds supported limit')
+                content=path.read_bytes();data=json.loads(content)
+                if not isinstance(data,dict) or data.get('type')!='FeatureCollection' or not isinstance(data.get('features'),list):raise ValueError('Only GeoJSON FeatureCollection is supported')
+                digest=hashlib.sha256(content).hexdigest();id=uuid5(pid,entry['relative_path'])
+                datasets.append((id,content,{'name':entry.get('name',path.name),'storage_key':'datasets/'+str(id)+'.geojson',
+                    'size_bytes':len(content),'feature_count':len(data['features']),'crs':'EPSG:4326','legacy_sha256':digest}))
+            prepared.append((owner,pid,project,datasets))
+        report=[{'owner_id':owner,'project_id':str(pid),'dataset_count':len(datasets)} for owner,pid,_,datasets in prepared]
+        if not apply:return report
+        for owner,pid,project,datasets in prepared:
+            with store.connection() as c:
+                store.lock_owner(c,owner)
+                existing=c.execute('SELECT owner_id,kind FROM resources WHERE id=%s',(pid,)).fetchone()
+>               if existing and (str(existing['owner_id'])!=owner or existing['kind']!='project'):raise Conflict()
+                                                                                                  ^^^^^^^^^^^^^^^^
+E               s3geo_public.store.Conflict
+
+services/public_api/s3geo_public/legacy.py:35: Conflict
+_____ test_active_job_cannot_be_deleted_and_deleted_result_is_inaccessible _____
+
+    def test_active_job_cannot_be_deleted_and_deleted_result_is_inaccessible():
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+>       j=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='one'))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_lifecycle.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:88: in submit
+    self._resource(c,owner,body['project_id'],'project')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c72478f0>
+c = <psycopg.Connection [BAD] at 0x7fd0c72230e0>
+owner = '4b9a125f-38e0-458c-93bb-48b249827b65'
+id = '46085169-b659-40d6-93ed-f05d602f6ca7', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_______ test_purge_is_dry_run_and_releases_quota_only_after_file_removal _______
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_purge_is_dry_run_and_rele0')
+
+    def test_purge_is_dry_run_and_releases_quota_only_after_file_removal(tmp_path):
+        from s3geo_public.maintenance import purge
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+>       j=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='purge'))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_lifecycle.py:21:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:88: in submit
+    self._resource(c,owner,body['project_id'],'project')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c70d2b70>
+c = <psycopg.Connection [BAD] at 0x7fd0c70d15e0>
+owner = '80daf72c-3e01-430c-9978-7b430634f408'
+id = 'd150353f-bad1-4428-9bb5-68026f29120e', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_____ test_journal_recovery_removes_job_workspace_and_settles_exact_sizes ______
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_journal_recovery_removes_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0c71692e0>
+
+    def test_journal_recovery_removes_job_workspace_and_settles_exact_sizes(tmp_path,monkeypatch):
+        from types import SimpleNamespace
+        from psycopg.types.json import Jsonb
+        from s3geo_public.maintenance import reconcile
+        from s3geo_public.storage import StorageService
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+>       job=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='crash'))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_lifecycle.py:39:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:88: in submit
+    self._resource(c,owner,body['project_id'],'project')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c7169130>
+c = <psycopg.Connection [BAD] at 0x7fd0c7169b80>
+owner = 'f0406e3d-3397-4da2-996d-4b309e3841a3'
+id = '28644685-495d-42ea-8394-6edcb2a7d376', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_______ test_reconcile_stale_staging_keeps_linked_data_and_frees_orphans _______
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_reconcile_stale_staging_k0')
+
+    def test_reconcile_stale_staging_keeps_linked_data_and_frees_orphans(tmp_path):
+        from s3geo_public.maintenance import reconcile
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+        tenant=tmp_path/'tenants'/owner;(tenant/'datasets').mkdir(parents=True)
+        orphan=tenant/'datasets'/'orphan.geojson';orphan.write_text('partial')
+        kept=tenant/'datasets'/'kept.geojson';kept.write_text('complete')
+        a=s.reserve(owner,100,storage_key='datasets/orphan.geojson')
+        b=s.reserve(owner,100,storage_key='datasets/kept.geojson')
+>       s.create_resource(owner,'dataset',{'storage_key':'datasets/kept.geojson','reservation_id':str(b)},p['id'])
+
+services/public_api/tests/test_lifecycle.py:69:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c716a0f0>
+c = <psycopg.Connection [BAD] at 0x7fd0c716ac00>
+owner = '2b0034d2-4e29-46fd-a965-294a16d69559'
+id = UUID('d34faec8-9351-46ac-8efd-9bceb57db804'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+______________________ test_purge_honors_retention_policy ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_purge_honors_retention_po0')
+
+    def test_purge_honors_retention_policy(tmp_path):
+        from psycopg.types.json import Jsonb
+        from s3geo_public.maintenance import purge
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+>       d=s.create_resource(owner,'dataset',{'storage_key':'datasets/keep.geojson'},p['id'])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_lifecycle.py:85:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c7088260>
+c = <psycopg.Connection [BAD] at 0x7fd0c7088800>
+owner = '35cebc5f-54ae-4c4f-a42e-b14ef09ce6b0'
+id = UUID('7552c392-1fe3-47e3-a4db-3fef40289ffc'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+________ test_failed_ambiguous_remote_write_retains_manifest_and_quota _________
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_failed_ambiguous_remote_w0')
+
+    def test_failed_ambiguous_remote_write_retains_manifest_and_quota(tmp_path):
+        from psycopg.types.json import Jsonb
+        from s3geo_public.maintenance import purge,reconcile
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4());p=s.create_resource(owner,'project',{'name':'one'})
+>       job=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='partial'))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_lifecycle.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:88: in submit
+    self._resource(c,owner,body['project_id'],'project')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c7223770>
+c = <psycopg.Connection [BAD] at 0x7fd0c72231d0>
+owner = 'bf7f2ee5-cd21-464a-9ce2-b69008cc5639'
+id = 'e0e63d45-9ade-4f27-bad5-392bc57ab564', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_________ test_journal_recovery_deletes_exact_object_before_releasing __________
+
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_journal_recovery_deletes_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0c716a450>
+
+    def test_journal_recovery_deletes_exact_object_before_releasing(tmp_path,monkeypatch):
+        from types import SimpleNamespace
+        from psycopg.types.json import Jsonb
+        from s3geo_public.maintenance import reconcile
+        from s3geo_public.storage import StorageService
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        s=Store(url);s.migrate();owner=str(uuid4())
+        s.create_resource(owner,'project',{'name':'one'})
+        reservation=s.reserve(owner,100)
+        metadata={'storage_profile':'s3-one','storage_key':'tenants/'+owner+'/datasets/exact','size_bytes':4}
+        with s.connection() as c:c.execute("UPDATE reservations SET object_metadata=%s,created_at=now()-interval '2 hours' WHERE id=%s",(Jsonb([metadata]),reservation))
+        calls=[]
+        def fail(self,who,info):calls.append((who,info));raise OSError('unavailable')
+        monkeypatch.setattr(StorageService,'delete',fail)
+        settings=SimpleNamespace(runtime_dir=str(tmp_path))
+        with pytest.raises(OSError):reconcile(s,tmp_path,True,settings)
+>       with s.connection() as c:assert c.execute('SELECT state FROM reservations WHERE id=%s',(reservation,)).fetchone()['state']=='pending'
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert b'pending' == 'pending'
+
+services/public_api/tests/test_lifecycle.py:133: AssertionError
+__________________ test_real_sdk_mcp_discovery_and_tool_call ___________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0c716a480>
+
+    def test_real_sdk_mcp_discovery_and_tool_call(monkeypatch):
+        url=os.getenv('S3GEO_TEST_DATABASE_URL')
+        if not url:pytest.skip('isolated PostgreSQL required')
+        settings=Settings(issuer='https://auth.s3geo.com/realms/s3geo',audience='https://mcp.s3geo.com/mcp',database_url=url)
+        store=Store(url);store.migrate()
+        user=Principal(uuid4(),'alice',settings.issuer,frozenset(['projects:read']))
+>       store.create_resource(str(user.user_id),'project',{'name':'تهران'})
+
+services/public_api/tests/test_mcp_http.py:17:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:44: in create_resource
+    row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <psycopg.Connection [BAD] at 0x7fd0c716bd70>
+query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
+params = (UUID('520d9865-fa60-4aad-9b3d-e71cf7e664e1'), '72a0a1cc-fb9a-4055-b3d4-f59626499109', 'project', None, Jsonb({'name': 'تهران'}))
+prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UntranslatableCharacter: unsupported Unicode escape sequence
+E           DETAIL:  Unicode escape value could not be translated to the server's encoding SQL_ASCII.
+E           CONTEXT:  JSON data, line 1: {"name": "\u062a...
+E           unnamed portal parameter $5 = '...'
+
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/psycopg/connection.py:316: UntranslatableCharacter
+______________ test_spawned_multilayer_transform_and_nearest_map _______________
+
+planned = (<s3geo_public.store.Store object at 0x7fd0c72585f0>, 'e595d20c-65ef-472a-9da5-1c09c2e0d6c8', {'id': UUID('a46ff919-81...e.StorageService object at 0x7fd0c6ebce00>, PosixPath('/tmp/pytest-of-araz/pytest-32/test_spawned_multilayer_transf0'))
+
+    def test_spawned_multilayer_transform_and_nearest_map(planned):
+        *_,tmp_path=planned
+        layers=[]
+        for index,longitude in enumerate((51,51.001)):
+            path=tmp_path/f'layer-{index}.geojson'
+            path.write_text(json.dumps({'type':'FeatureCollection','features':[{
+                'type':'Feature','properties':{'name':f'point-{index}'},
+                'geometry':{'type':'Point','coordinates':[longitude,35]}}]}))
+>           layers.append(dataset(planned,path,'geojson','vector'))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_planned_workflows.py:70:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/tests/test_planned_workflows.py:49: in dataset
+    return store.create_resource(owner,'dataset',dict(metadata,name=path.name,format=format,kind=kind),project['id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c72585f0>
+c = <psycopg.Connection [BAD] at 0x7fd0c6cf71a0>
+owner = 'e595d20c-65ef-472a-9da5-1c09c2e0d6c8'
+id = UUID('a46ff919-8121-4eff-932f-263a3e4499b0'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_____________ test_spawned_raster_ndvi_export_and_durable_storage ______________
+
+planned = (<s3geo_public.store.Store object at 0x7fd0c6b0fb60>, 'bccfa068-21f2-4c65-90d8-2dc07900b75d', {'id': UUID('081fe3b4-f9...e.StorageService object at 0x7fd0c6b0fb30>, PosixPath('/tmp/pytest-of-araz/pytest-32/test_spawned_raster_ndvi_expor0'))
+
+    def test_spawned_raster_ndvi_export_and_durable_storage(planned):
+        import numpy as np
+        import rasterio
+        from rasterio.transform import from_origin
+        store,owner,project,storage,tmp_path=planned
+        path=tmp_path/'bands.tif'
+        with rasterio.open(path,'w',driver='GTiff',width=2,height=2,count=2,dtype='uint8',
+                           crs='EPSG:4326',transform=from_origin(50,36,.1,.1)) as target:
+            target.write(np.array([[[1,2],[3,6]],[[3,6],[3,2]]],dtype='uint8'))
+>       raster=dataset(planned,path,'geotiff','raster')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_planned_workflows.py:98:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/tests/test_planned_workflows.py:49: in dataset
+    return store.create_resource(owner,'dataset',dict(metadata,name=path.name,format=format,kind=kind),project['id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c6b0fb60>
+c = <psycopg.Connection [BAD] at 0x7fd0c9f22720>
+owner = 'bccfa068-21f2-4c65-90d8-2dc07900b75d'
+id = UUID('081fe3b4-f9ad-464c-881b-66a651fb7451'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_________ test_raster_is_not_claimed_compatible_with_vector_operations _________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c697c860>, <s3geo_public.store.Store object at 0x7fd0c69ad2e0>)
+
+    def test_raster_is_not_claimed_compatible_with_vector_operations(web):
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json()
+        project=store.create_resource(me['user_id'],'project',{'name':'Raster project'})
+>       dataset=store.create_resource(me['user_id'],'dataset',{'name':'raster.tif','format':'geotiff','analyzable':True},project['id'])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_product_routes.py:23:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c69ad2e0>
+c = <psycopg.Connection [BAD] at 0x7fd0c6a5aab0>
+owner = '98062fd0-6ca0-431f-9496-f3aa7c2f751c'
+id = UUID('3c0c6973-92cb-41fe-9c32-07a8897c3094'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+___________________ test_encrypted_session_expiry_and_revoke ___________________
+
+sessions = <s3geo_public.sessions.Sessions object at 0x7fd0c68764e0>
+
+    def test_encrypted_session_expiry_and_revoke(sessions):
+        owner=str(uuid4())
+        cookie=sessions.create({'access_token':'never-store-plaintext','csrf':'csrf'},owner,60)
+        assert sessions.read(cookie)['access_token']=='never-store-plaintext'
+        with sessions.store.connection() as c:
+            raw=c.execute('SELECT value FROM web_sessions WHERE digest=%s',(sessions.digest(cookie),)).fetchone()['value']
+>           assert 'never-store-plaintext' not in raw
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: a bytes-like object is required, not 'str'
+
+services/public_api/tests/test_sessions.py:21: TypeError
+_____________________ test_resources_are_owned_and_deleted _____________________
+
+store = <s3geo_public.store.Store object at 0x7fd0c6b602c0>
+
+    def test_resources_are_owned_and_deleted(store):
+        a,b = str(uuid4()), str(uuid4())
+>       project = store.create_resource(a, 'project', {'name':'تهران'})
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_store.py:18:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:44: in create_resource
+    row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <psycopg.Connection [BAD] at 0x7fd0c6b61580>
+query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
+params = (UUID('e6478f1c-a523-4c93-97ad-fed9754c8169'), 'b0ee867f-c55e-4a61-85c7-a79e1b13c835', 'project', None, Jsonb({'name': 'تهران'}))
+prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UntranslatableCharacter: unsupported Unicode escape sequence
+E           DETAIL:  Unicode escape value could not be translated to the server's encoding SQL_ASCII.
+E           CONTEXT:  JSON data, line 1: {"name": "\u062a...
+E           unnamed portal parameter $5 = '...'
+
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/psycopg/connection.py:316: UntranslatableCharacter
+__________________ test_idempotent_submit_and_exclusive_claim __________________
+
+store = <s3geo_public.store.Store object at 0x7fd0c6b626f0>
+
+    def test_idempotent_submit_and_exclusive_claim(store):
+        owner = str(uuid4())
+        project = store.create_resource(owner,'project',{'name':'one'})
+        body = dict(project_id=project['id'],dataset_ids=[],query='test',idempotency_key='same')
+        with ThreadPoolExecutor(4) as pool:
+>           results = list(pool.map(lambda _:store.submit(owner,body),range(4)))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_store.py:30:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/usr/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/usr/lib/python3.12/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/tests/test_store.py:30: in <lambda>
+    results = list(pool.map(lambda _:store.submit(owner,body),range(4)))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/store.py:88: in submit
+    self._resource(c,owner,body['project_id'],'project')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c6b626f0>
+c = <psycopg.Connection [BAD] at 0x7fd0c6b63e90>
+owner = '092c48ab-f58d-4cac-8fc4-90c54c5c25ec'
+id = 'b07b0b5f-71db-4e16-94be-5f0c9f72c3e5', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+____________________ test_tools_enforce_scope_and_ownership ____________________
+
+tools = <s3geo_public.tools.ToolService object at 0x7fd0c6b61910>
+
+    def test_tools_enforce_scope_and_ownership(tools):
+        a=user(['projects:read','datasets:read','analysis:preview','analysis:run','results:read'])
+        project=tools.store.create_resource(str(a.user_id),'project',{'name':'one'})
+        assert tools.call(a,'list_projects',{})['items'][0]['id']==str(project['id'])
+        b=user(['projects:read','datasets:read'])
+        with pytest.raises(NotFound):tools.call(b,'list_datasets',{'project_id':str(project['id'])})
+        with pytest.raises(HTTPException):tools.call(b,'run_analysis',{})
+>       preview=tools.call(a,'preview_analysis',{'project_id':str(project['id']),'dataset_ids':[],'query':'test'})
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_tools.py:25:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/tools.py:29: in call
+    self.store.resource(owner,payload['project_id'],'project')
+services/public_api/s3geo_public/store.py:53: in resource
+    with self.connection() as c: return self._resource(c,owner,id,kind)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c6b60fb0>
+c = <psycopg.Connection [BAD] at 0x7fd0c6b61a90>
+owner = '22059523-30c7-4428-9d34-3751a09803cf'
+id = '09c63f1f-e820-4a85-ad4a-8c107af120b9', kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+____________________ test_job_submission_reuses_rest_queue _____________________
+
+tools = <s3geo_public.tools.ToolService object at 0x7fd0c69ad280>
+
+    def test_job_submission_reuses_rest_queue(tools):
+        a=user(['analysis:run','results:read'])
+        project=tools.store.create_resource(str(a.user_id),'project',{'name':'one'})
+>       ds=tools.store.create_resource(str(a.user_id),'dataset',{'name':'data','storage_key':'secret','feature_count':1},project['id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_tools.py:31:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services/public_api/s3geo_public/store.py:43: in create_resource
+    if project_id: self._resource(c,owner,project_id,'project')
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <s3geo_public.store.Store object at 0x7fd0c69aec60>
+c = <psycopg.Connection [BAD] at 0x7fd0c69adf10>
+owner = '5b4ba82b-6733-4317-b01d-65fabe829c8f'
+id = UUID('2badbde0-9aae-404b-81ea-7d1d06a8a118'), kind = 'project'
+
+    def _resource(self,c,owner,id,kind=None):
+        row=c.execute('SELECT * FROM resources WHERE id=%s AND owner_id=%s AND deleted_at IS NULL',(id,owner)).fetchone()
+>       if not row or (kind and row['kind']!=kind): raise NotFound()
+                                                    ^^^^^^^^^^^^^^^^
+E       s3geo_public.store.NotFound
+
+services/public_api/s3geo_public/store.py:50: NotFound
+_______________ test_upload_only_owned_project_and_valid_geojson _______________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c7259910>, <s3geo_public.store.Store object at 0x7fd0c69af500>)
+
+    def test_upload_only_owned_project_and_valid_geojson(web):
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json()
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        project=client.post('/api/v1/projects',json={'name':'one'},headers=headers).json()
+        data={'type':'FeatureCollection','features':[{'type':'Feature','geometry':{'type':'Point','coordinates':[51.4,35.7]},'properties':{'name':'one'}}]}
+        response=client.post('/api/v1/uploads/vector',data={'project_id':project['id']},files={'file':('map.geojson',json.dumps(data),'application/geo+json')},headers=headers)
+>       assert response.status_code==201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+services/public_api/tests/test_uploads.py:11: AssertionError
+____________ test_raster_upload_preview_and_foreign_resource_denied ____________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c68929c0>, <s3geo_public.store.Store object at 0x7fd0c71f1970>)
+tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_raster_upload_preview_and0')
+
+    def test_raster_upload_preview_and_foreign_resource_denied(web,tmp_path):
+        import numpy as np
+        import rasterio
+        from rasterio.transform import from_origin
+        from uuid import uuid4
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json()
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        project=client.post('/api/v1/projects',json={'name':'raster'},headers=headers).json()
+        path=tmp_path/'input.tif'
+        with rasterio.open(path,'w',driver='GTiff',width=2,height=2,count=1,dtype='uint8',crs='EPSG:4326',transform=from_origin(50,36,0.1,0.1)) as target:
+            target.write(np.array([[1,2],[3,4]],dtype='uint8'),1)
+        response=client.post('/api/v1/uploads/raster',data={'project_id':project['id']},files={'file':('input.tif',path.read_bytes(),'image/tiff')},headers=headers)
+>       assert response.status_code==201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+services/public_api/tests/test_uploads.py:47: AssertionError
+__ test_small_owner_quota_accepts_small_upload_and_rejects_remaining_overflow __
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c68c29c0>, <s3geo_public.store.Store object at 0x7fd0c71ab170>)
+
+    def test_small_owner_quota_accepts_small_upload_and_rejects_remaining_overflow(web):
+        client,store=web;login(client)
+        me=client.get('/api/v1/auth/me').json();owner=me['user_id']
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+        project=client.post('/api/v1/projects',json={'name':'small quota'},headers=headers).json()
+        with store.connection() as c:c.execute('UPDATE users SET quota_bytes=1048576 WHERE id=%s',(owner,))
+        data=json.dumps({'type':'FeatureCollection','features':[]})
+        response=client.post('/api/v1/uploads/vector',data={'project_id':project['id']},files={'file':('small.geojson',data,'application/geo+json')},headers=headers)
+>       assert response.status_code==201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+services/public_api/tests/test_uploads.py:63: AssertionError
+____________________ test_account_token_and_cross_user_api _____________________
+
+web = (<starlette.testclient.TestClient object at 0x7fd0c56db3e0>, <s3geo_public.store.Store object at 0x7fd0c5681ee0>)
+
+    def test_account_token_and_cross_user_api(web):
+        client,store=web
+        login(client)
+        me=client.get('/api/v1/auth/me').json()
+        headers={'Origin':'https://mcp.s3geo.com','X-CSRF-Token':me['csrf_token']}
+>       made=client.post('/api/v1/projects',json={'name':'تهران'},headers=headers)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+services/public_api/tests/test_web_auth.py:55:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/testclient.py:518: in request
+    return super().request(
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:794: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:991: in send
+    raise exc
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:985: in send
+    response.read()
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_models.py:891: in read
+    self._content = b"".join(self.iter_bytes())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_models.py:907: in iter_bytes
+    for raw_bytes in self.iter_raw():
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_models.py:962: in iter_raw
+    for raw_stream_bytes in self.stream:
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:138: in __iter__
+    yield from self._stream
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/testclient.py:384: in iter_body
+    exit_stack.close()
+/usr/lib/python3.12/contextlib.py:618: in close
+    self.__exit__(None, None, None)
+/usr/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/usr/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/testclient.py:399: in close_app
+    raise exception
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/anyio/from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/applications.py:1222: in __call__
+    await super().__call__(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/telemetry/_asgi.py:164: in __call__
+    await self.app(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+services/public_api/s3geo_public/boundary.py:14: in __call__
+    try:return await self._handle(scope,receive,send)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/boundary.py:46: in _handle
+    await self.app(scope,bounded_receive,private_send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:2965: in app
+    await route.handle(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:1922: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:3051: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:1951: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:1379: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:179: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:165: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:769: in app
+    raw_response = await run_endpoint_function(
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/routing.py:390: in run_endpoint_function
+    return await run_in_threadpool(
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/anyio/to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:251: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/resources.py:46: in create_project
+    return store.create_resource(owner(user),'project',body.model_dump())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/public_api/s3geo_public/store.py:44: in create_resource
+    row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <psycopg.Connection [BAD] at 0x7fd0c5747950>
+query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
+params = (UUID('ed54c281-32c1-4a48-92be-e55673b39aa1'), '40aeb485-80b8-48ac-a406-db12214d5764', 'project', None, Jsonb({'name': 'تهران', 'description': ''}))
+prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UntranslatableCharacter: unsupported Unicode escape sequence
+E           DETAIL:  Unicode escape value could not be translated to the server's encoding SQL_ASCII.
+E           CONTEXT:  JSON data, line 1: {"name": "\u062a...
+E           unnamed portal parameter $5 = '...'
+
+/tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/psycopg/connection.py:316: UntranslatableCharacter
+=============================== warnings summary ===============================
+tests/test_dataset_formats.py::test_real_raster_metadata_and_bounded_png
+tests/test_dataset_formats.py::test_large_raster_stored_and_previewable_but_not_in_memory_analyzable
+tests/test_planned_workflows.py::test_spawned_raster_ndvi_export_and_durable_storage
+tests/test_uploads.py::test_raster_upload_preview_and_foreign_resource_denied
+  /tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED services/public_api/tests/test_admin.py::test_owner_protection_and_revisions
+FAILED services/public_api/tests/test_admin.py::test_audit_preserves_revisions_without_setting_payload
+FAILED services/public_api/tests/test_admin.py::test_real_browser_session_csrf_and_pat_admin_denial
+FAILED services/public_api/tests/test_admin.py::test_concurrent_owner_demotions_leave_one_owner
+FAILED services/public_api/tests/test_admin.py::test_storage_connection_failure_is_redacted_and_audited
+FAILED services/public_api/tests/test_admin.py::test_user_quota_override_enforced_and_reset
+FAILED services/public_api/tests/test_admin.py::test_quota_patch_distinguishes_omitted_from_null
+FAILED services/public_api/tests/test_core_integration.py::test_pinned_core_runs_on_owner_dataset
+FAILED services/public_api/tests/test_downloads.py::test_owned_output_download_and_foreign_job
+FAILED services/public_api/tests/test_end_to_end.py::test_upload_analysis_worker_result_and_download
+FAILED services/public_api/tests/test_legacy_import.py::test_legacy_import_requires_explicit_owner_is_dry_by_default_and_idempotent
+FAILED services/public_api/tests/test_lifecycle.py::test_active_job_cannot_be_deleted_and_deleted_result_is_inaccessible
+FAILED services/public_api/tests/test_lifecycle.py::test_purge_is_dry_run_and_releases_quota_only_after_file_removal
+FAILED services/public_api/tests/test_lifecycle.py::test_journal_recovery_removes_job_workspace_and_settles_exact_sizes
+FAILED services/public_api/tests/test_lifecycle.py::test_reconcile_stale_staging_keeps_linked_data_and_frees_orphans
+FAILED services/public_api/tests/test_lifecycle.py::test_purge_honors_retention_policy
+FAILED services/public_api/tests/test_lifecycle.py::test_failed_ambiguous_remote_write_retains_manifest_and_quota
+FAILED services/public_api/tests/test_lifecycle.py::test_journal_recovery_deletes_exact_object_before_releasing
+FAILED services/public_api/tests/test_mcp_http.py::test_real_sdk_mcp_discovery_and_tool_call
+FAILED services/public_api/tests/test_planned_workflows.py::test_spawned_multilayer_transform_and_nearest_map
+FAILED services/public_api/tests/test_planned_workflows.py::test_spawned_raster_ndvi_export_and_durable_storage
+FAILED services/public_api/tests/test_product_routes.py::test_raster_is_not_claimed_compatible_with_vector_operations
+FAILED services/public_api/tests/test_sessions.py::test_encrypted_session_expiry_and_revoke
+FAILED services/public_api/tests/test_store.py::test_resources_are_owned_and_deleted
+FAILED services/public_api/tests/test_store.py::test_idempotent_submit_and_exclusive_claim
+FAILED services/public_api/tests/test_tools.py::test_tools_enforce_scope_and_ownership
+FAILED services/public_api/tests/test_tools.py::test_job_submission_reuses_rest_queue
+FAILED services/public_api/tests/test_uploads.py::test_upload_only_owned_project_and_valid_geojson
+FAILED services/public_api/tests/test_uploads.py::test_raster_upload_preview_and_foreign_resource_denied
+FAILED services/public_api/tests/test_uploads.py::test_small_owner_quota_accepts_small_upload_and_rejects_remaining_overflow
+FAILED services/public_api/tests/test_web_auth.py::test_account_token_and_cross_user_api
+31 failed, 76 passed, 4 warnings in 8.02s

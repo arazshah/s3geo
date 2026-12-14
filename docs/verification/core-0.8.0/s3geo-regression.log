@@ -1,0 +1,12 @@
+........................................................................ [ 67%]
+...................................                                      [100%]
+=============================== warnings summary ===============================
+tests/test_dataset_formats.py::test_real_raster_metadata_and_bounded_png
+tests/test_dataset_formats.py::test_large_raster_stored_and_previewable_but_not_in_memory_analyzable
+tests/test_planned_workflows.py::test_spawned_raster_ndvi_export_and_durable_storage
+tests/test_uploads.py::test_raster_upload_preview_and_foreign_resource_denied
+  /tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+107 passed, 4 warnings in 13.27s

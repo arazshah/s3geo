@@ -1,0 +1,14 @@
+(node:86883) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> smart-spatial-frontend@0.0.0 test
+> vitest --run
+
+
+ RUN  v5.1.2 /home/araz/Projects/Career/s3geo/frontend
+
+
+ Test Files  5 passed (5)
+      Tests  12 passed (12)
+   Start at  16:35:45
+   Duration  2.72s (environment 55%, tests 28%, import 7%, setup 7%, transform 2%)

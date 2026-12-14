@@ -6,7 +6,7 @@ from starlette.exceptions import HTTPException
 class Boundary:
     def __init__(self,app,principal):self.app=app;self.principal=principal;self.uploads=0
     async def __call__(self,scope,receive,send):
-        upload=scope['type']=='http' and scope['path'].startswith('/api/v1/uploads/')
+        upload=scope['type']=='http' and scope['path'].startswith(('/api/v1/uploads/','/api/spatial/uploads/'))
         if upload:
             if self.uploads>=2:
                 return await JSONResponse({'detail':{'code':'upload_busy'}},status_code=429,headers={'Cache-Control':'no-store'})(scope,receive,send)
@@ -17,7 +17,7 @@ class Boundary:
 
     async def _handle(self,scope,receive,send):
         if scope['type']!='http':return await self.app(scope,receive,send)
-        path=scope['path'];upload=path.startswith('/api/v1/uploads/')
+        path=scope['path'];upload=path.startswith(('/api/v1/uploads/','/api/spatial/uploads/'))
         private=path.startswith('/api/') or path.rstrip('/')=='/mcp'
         limit=101*1024*1024 if upload else 512*1024
         request=Request(scope,receive)

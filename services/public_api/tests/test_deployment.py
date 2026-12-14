@@ -32,3 +32,18 @@ def test_live_identity_and_storage_configuration_reach_execution_services():
             assert 'S3GEO_S3_ENDPOINT_URL' in env
             assert 'S3GEO_STORAGE_PROFILE' in env
             assert 'S3GEO_LLM_API_KEY' in env
+
+
+def test_release_packages_and_selects_original_workbench():
+    dockerfile=(ROOT/'deploy/public-api.Dockerfile').read_text()
+    assert 'fetch-workbench.py /opt/s3geo/workbench' in dockerfile
+    assert 'COPY --from=workbench /opt/s3geo/workbench /opt/s3geo/workbench' in dockerfile
+    for filename in ('compose.coolify.yaml','compose.release.yaml'):
+        cfg=yaml.safe_load((ROOT/filename).read_text())
+        assert cfg['services']['backend']['environment']['S3GEO_WORKBENCH_ARTIFACT_DIR'] == '${S3GEO_WORKBENCH_ARTIFACT_DIR:-}'
+    nginx=(ROOT/'deploy/nginx.conf').read_text()
+    assert 'live.s3geo.com /live;' in nginx
+    assert 'location = /live' in nginx and 'location /workbench/' in nginx
+    assert 'location /host/' in nginx
+    assert 'https://*.tile.openstreetmap.org' in nginx
+    assert 'https://*.basemaps.cartocdn.com' in nginx
