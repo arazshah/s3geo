@@ -16,11 +16,12 @@ def static_planned_executor(job,root):
     """Importable spawn target; production sources and external providers stay untouched."""
     from orchestrator.planning import llm_spec_generator as llm
     from s3geo_public.core_adapter import execute
-    original=llm.OpenAICompatibleLLMClient
+    from s3geo_public import llm_client as host
+    original=host.HostLLMClient
     def static_client(**kwargs):return llm.StaticLLMClient(json.dumps(job['_test_query_spec']))
-    llm.OpenAICompatibleLLMClient=static_client
+    host.HostLLMClient=static_client
     try:return execute(job,root)
-    finally:llm.OpenAICompatibleLLMClient=original
+    finally:host.HostLLMClient=original
 
 
 @pytest.fixture

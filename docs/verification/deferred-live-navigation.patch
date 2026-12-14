@@ -1,0 +1,19 @@
+diff --git a/frontend/src/public/PublicApp.test.tsx b/frontend/src/public/PublicApp.test.tsx
+index 8424580..87c9a92 100644
+--- a/frontend/src/public/PublicApp.test.tsx
++++ b/frontend/src/public/PublicApp.test.tsx
+@@ -18,9 +18,11 @@ test("product presents workbench, Python and MCP entry points in English", () =>
+   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+     "Ask a spatial question.",
+   );
+-  expect(
+-    screen.getAllByRole("link", { name: /Open workbench/ })[0],
+-  ).toHaveAttribute("href", "/workspace");
++  for (const link of screen.getAllByRole("link", {
++    name: /Open workbench|Live workbench/,
++  })) {
++    expect(link).toHaveAttribute("href", "https://live.s3geo.com/");
++  }
+   expect(screen.getByRole("link", { name: "Use Python" })).toHaveAttribute(
+     "href",
+     "/developers",

@@ -1,0 +1,2 @@
+SMART_SPATIAL_API_KEY is not set - every endpoint except / and /health is unauthenticated. Do not expose this instance beyond localhost or a trusted network. See docs/DEPLOYMENT.md.
+Wheel smoke passed: installed imports, auth, project, upload, preview, packaged config, query and restart history.

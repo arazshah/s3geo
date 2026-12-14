@@ -7,10 +7,10 @@ from uuid import uuid4
 from s3geo_public.store import Conflict
 
 
-def preview_layers(query,layers,settings,policy):
+def preview_layers(query,layers,settings,policy,usage=None):
     from s3geo_public.planning import generate_plan
     from orchestrator.planning.llm_spec_generator import query_spec_to_dict
-    spec,plan,reg=generate_plan(query,layers,settings,policy)
+    spec,plan,reg=generate_plan(query,layers,settings,policy,usage=usage)
     document=query_spec_to_dict(spec)
     return {'supported':True,'can_run':True,'validation_only':False,'summary':spec.goal,
             'operations':[{'name':op['op'],'inputs':op.get('inputs',{}),'params':op.get('params',{}),'output':op['output']} for op in document['operations']],
@@ -39,7 +39,9 @@ def preview_execute(job,root):
         else:
             from s3geo_public.dataset_formats import vector_data
             layers['layer_'+str(index+1)]=vector_data(destination,Path(row['data'].get('name','input.geojson')).suffix.lower())
-    result=preview_layers(job['body']['query'],layers,settings,job['body']['_policy'])
+    from s3geo_public.model_usage import ModelUsage
+    usage=ModelUsage(store,str(job['owner_id']),str(job['id']),'preview')
+    result=preview_layers(job['body']['query'],layers,settings,job['body']['_policy'],usage=usage)
     # Preserve the validated query-spec structure, including output config; never
     # turn a plan preview into an altered execution specification.
     def redact(value):
@@ -78,5 +80,8 @@ def preview_plan(settings,store,owner,body,policy):
         'query':body.query,'_policy':policy}}
     with preview_slots(store,owner),tempfile.TemporaryDirectory(prefix='plan-',dir=root) as workspace:
         result,error=run_isolated(job,workspace,timeout=min(60,policy['execution']['timeout_seconds']),executor=preview_execute)
+        if error=='model_quota_exceeded':
+            from s3geo_public.store import QuotaExceeded
+            raise QuotaExceeded('Daily central model request quota exceeded')
         if error:raise ValueError('Plan preview could not be generated')
         return result

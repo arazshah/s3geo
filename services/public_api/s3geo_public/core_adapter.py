@@ -36,6 +36,7 @@ def execute(job,root):
         layers={}
         for index,id in enumerate(job['body']['dataset_ids']):
             row=store.resource(str(job['owner_id']),id,'dataset')
+            if str(row['project_id'])!=str(job['body']['project_id']):raise ValueError('Dataset is outside project')
             destination=root/f'input-{index}'
             StorageService(settings).materialize(str(job['owner_id']),row['data'],destination)
             if row['data'].get('format')=='geotiff':
@@ -48,7 +49,9 @@ def execute(job,root):
             else:
                 from s3geo_public.dataset_formats import vector_data
                 layers['layer_'+str(index+1)]=vector_data(destination,Path(row['data'].get('name','input.geojson')).suffix.lower())
-        result=sanitize(execute_planned(job['body']['query'],layers,settings,policy),root)
+        from s3geo_public.model_usage import ModelUsage
+        usage=ModelUsage(store,str(job['owner_id']),str(job['id']),'analysis')
+        result=sanitize(execute_planned(job['body']['query'],layers,settings,policy,usage=usage),root)
         output=result.get('output')
         if 'geojson' not in result and isinstance(output,dict) and output.get('type')=='FeatureCollection':
             result['warnings']=result.get('warnings',[])+['Output coordinates are available in the result file; a verified web map is unavailable.']

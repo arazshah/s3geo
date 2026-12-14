@@ -15,6 +15,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     keys = PyJWKClient(settings.issuer+'/protocol/openid-connect/certs', timeout=5)
     validator = TokenValidator(settings.issuer, settings.audience,
         lambda token: keys.get_signing_key_from_jwt(token).key)
+    from s3geo_public.workbench_ui import attach as attach_workbench_ui
+    attach_workbench_ui(app,settings)
     app.state.settings = settings
     app.state.validator = validator
     from s3geo_public.store import Store
@@ -77,6 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(routes(settings,sessions,oidc,validator,principal))
         from s3geo_public.resources import routes as resource_routes
         app.include_router(resource_routes(settings,store,principal))
+        from s3geo_public.workbench_gateway import routes as workbench_routes
+        app.include_router(workbench_routes(settings,store,principal))
         from s3geo_public.admin import routes as admin_routes
         app.include_router(admin_routes(settings,store,principal))
 

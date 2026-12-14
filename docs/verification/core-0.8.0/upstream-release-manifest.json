@@ -1,0 +1,14 @@
+{
+  "commit": "f76faf99133c50e51c688c1bb8dbc7590b5f5a1d",
+  "contract_version": "1.0.0",
+  "dirty": false,
+  "files": {
+    "dist/assets/index-Bjh-j0eM.css": "4ed43a49974a1fe9228761b61cd7b24e0a7d679392cfacfa1152cfdbd9e57871",
+    "dist/assets/index-DdcPG5cC.js": "35c2140c28d44e39a9f7e89b0c0f268dda8d29dc882a1d90dbf8749cae47662f",
+    "dist/favicon.svg": "61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66",
+    "dist/icons.svg": "b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a",
+    "dist/index.html": "7b92eea2aa49e926b1ee3982336f1d8b2ef52d7bcb899b5f1fb1c8c14f13727b"
+  },
+  "pypi_version": "0.8.0",
+  "version": "0.8.0"
+}

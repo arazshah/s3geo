@@ -24,19 +24,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - run: pip install -r services/public_api/requirements.lock
-      - name: Install reviewed core commit
+      - name: Install verified PyPI core and full frontend artifact
         run: |
-          python - <<'PY'
-          import json,subprocess,re
+          python - <<'PYTHON'
+          import json,subprocess,hashlib,pathlib
           lock=json.load(open('core.lock.json'))
-          assert lock['repository']=='https://github.com/arazshah/smart_spatial_system.git'
-          assert re.fullmatch('[a-f0-9]{40}',lock['commit'])
-          subprocess.run(['pip','install','--no-deps','git+'+lock['repository']+'@'+lock['commit']],check=True)
-          PY
+          folder=pathlib.Path('/tmp/core-wheel');folder.mkdir()
+          subprocess.run(['pip','download','--no-deps','--only-binary=:all:','--dest',str(folder),lock['distribution']+'=='+lock['version']],check=True)
+          wheels=list(folder.glob('*.whl'));assert len(wheels)==1
+          assert hashlib.sha256(wheels[0].read_bytes()).hexdigest()==lock['wheel_sha256']
+          subprocess.run(['pip','install','--no-deps',str(wheels[0])],check=True)
+          PYTHON
+          python deploy/fetch-workbench.py /tmp/s3geo-workbench-080
       - name: Backend, database, worker and MCP tests
         env:
           PYTHONPATH: services/public_api
+          S3GEO_TEST_WORKBENCH_ARTIFACT: /tmp/s3geo-workbench-080
           S3GEO_TEST_DATABASE_URL: postgresql://s3geo:local-ci-only@localhost:5432/test
           OPENBLAS_NUM_THREADS: '1'
         # Legacy backend conftest changes sys.path; keep it out of pinned-core tests.

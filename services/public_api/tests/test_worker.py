@@ -46,3 +46,12 @@ def test_claim_recovers_from_database_outage_with_backoff():
     waits=[]
     assert claim_with_retry(Recovering(),wait=waits.append)=={'id':'recovered'}
     assert waits==[1,2]
+
+def model_quota_exceeded(job,root):
+    from s3geo_public.store import QuotaExceeded
+    raise QuotaExceeded('Private details must never escape')
+
+def test_model_quota_error_survives_isolation_without_private_details(tmp_path):
+    result,error=run_isolated({},str(tmp_path),timeout=10,executor=model_quota_exceeded)
+    assert result is None
+    assert error=='model_quota_exceeded'

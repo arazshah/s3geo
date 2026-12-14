@@ -1,0 +1,759 @@
+{
+  "contract_version": "1.0.0",
+  "core_commit": "f76faf99133c50e51c688c1bb8dbc7590b5f5a1d",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/",
+      "existing_literal_shape": null,
+      "policy_required": "Authenticated, filtered health projection; no raw worker paths",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "existing_literal_shape": "/api/v1/health",
+      "policy_required": "Authenticated, filtered health projection; no raw worker paths",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/projects",
+      "existing_literal_shape": "/api/v1/projects",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/projects",
+      "existing_literal_shape": "/api/v1/projects",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "existing_literal_shape": "/api/v1/projects/{id}",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{project_id}/data-sources",
+      "existing_literal_shape": "/api/v1/projects/{id}/data-sources",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/uploads/raster",
+      "existing_literal_shape": "/api/v1/uploads/raster",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/uploads/vector",
+      "existing_literal_shape": "/api/v1/uploads/vector",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/uploads",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/uploads/{upload_id}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/uploads/{upload_id}/file",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/data-sources/{upload_id}",
+      "existing_literal_shape": "/api/v1/data-sources/{id}",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "DELETE",
+      "path": "/data-sources/{upload_id}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "PATCH",
+      "path": "/data-sources/{upload_id}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/data-sources/{upload_id}/preview",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/csv-table",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/wms",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/connectors",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/connectors/preview",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/connect",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/postgis",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/wfs",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/data-sources/url",
+      "existing_literal_shape": null,
+      "policy_required": "Explicit connector allowlist, SSRF/egress/DB restrictions; deny until enforceable",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/plugins",
+      "existing_literal_shape": null,
+      "policy_required": "User reads only approved metadata/public schema; central writes require admin policy",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/{plugin_id}",
+      "existing_literal_shape": null,
+      "policy_required": "User reads only approved metadata/public schema; central writes require admin policy",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "PATCH",
+      "path": "/plugins/{plugin_id}",
+      "existing_literal_shape": null,
+      "policy_required": "User reads only approved metadata/public schema; central writes require admin policy",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/plugins/{plugin_id}/config",
+      "existing_literal_shape": null,
+      "policy_required": "User reads only approved metadata/public schema; central writes require admin policy",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/plugins/{plugin_id}/config",
+      "existing_literal_shape": null,
+      "policy_required": "User reads only approved metadata/public schema; central writes require admin policy",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/runtime",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/settings/llm/smoke-test",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}/map-layers",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/requests/{request_id}/outputs/save",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs/files",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs/files/{filename}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/requests/{request_id}/documents/{filename}",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/weights",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/weights/save",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/weights/reload",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/weights/proposals/apply",
+      "existing_literal_shape": null,
+      "policy_required": "Curated runtime; central model/weights mutations require admin policy and audit",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/planner/intent",
+      "existing_literal_shape": "/api/v1/planner/intent",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/query",
+      "existing_literal_shape": "/api/v1/query",
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "method": "POST",
+      "path": "/feedback",
+      "existing_literal_shape": null,
+      "policy_required": "Trusted session/PAT scope, owner/private grant, immutable input version; CSRF on browser mutations",
+      "host_contract_acceptance": "not_run_adapter_not_implemented"
+    }
+  ],
+  "panels": [
+    {
+      "client_functions": [
+        "downloadArtifact"
+      ],
+      "component": "ArtifactLink",
+      "mounted_from_App": true,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "DataSourcePreviewMap",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "submitFeedback"
+      ],
+      "component": "FeedbackPanel",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "API_BASE_URL",
+        "outputFileUrl"
+      ],
+      "component": "InspectorPanel",
+      "mounted_from_App": true,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "Layout",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "MapStage",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "getMapLayers"
+      ],
+      "component": "MapViewer",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "Modal",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "getOutputManifest",
+        "outputFileUrl"
+      ],
+      "component": "OutputFilesPanel",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "getPluginConfig",
+        "updatePluginConfig",
+        "hostAllows"
+      ],
+      "component": "PluginConfigModal",
+      "mounted_from_App": true,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "hostAllows",
+        "getRuntimeSettings",
+        "listPlugins",
+        "updatePluginState"
+      ],
+      "component": "PluginManagerPanel",
+      "mounted_from_App": true,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "ProjectPanel",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "ProjectSummary",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "QueryPanel",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "QueryProgressStepper",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "RealtimeProgressModal",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "RequestsPanel",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "ResponsePanel",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "SettingsPanel",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "Sidebar",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "TopQueryBar",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "UploadBrowser",
+      "mounted_from_App": false,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "uploadFileByKind"
+      ],
+      "component": "UploadPanel",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "getWeights",
+        "reloadWeights",
+        "saveWeights",
+        "hostAllows"
+      ],
+      "component": "WeightsPanel",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "WorkbenchDrawer",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [],
+      "component": "WorkbenchSidebar",
+      "mounted_from_App": true,
+      "note": "callbacks/data from App or parent; see parent API calls",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    },
+    {
+      "client_functions": [
+        "outputFileUrl"
+      ],
+      "component": "WorkspaceTabs",
+      "mounted_from_App": false,
+      "note": "direct client imports",
+      "host_acceptance": "not_run_adapter_not_implemented"
+    }
+  ],
+  "client": [
+    {
+      "function": "getHealth",
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "function": "getRuntimeSettings",
+      "method": "GET",
+      "path": "/settings/runtime"
+    },
+    {
+      "function": "listPlugins",
+      "method": "GET",
+      "path": "/plugins"
+    },
+    {
+      "function": "getPlugin",
+      "method": "GET",
+      "path": "/plugins/{plugin_id}"
+    },
+    {
+      "function": "updatePluginState",
+      "method": "PATCH",
+      "path": "/plugins/{plugin_id}"
+    },
+    {
+      "function": "runQuery",
+      "method": "POST",
+      "path": "/query"
+    },
+    {
+      "function": "submitFeedback",
+      "method": "POST",
+      "path": "/feedback"
+    },
+    {
+      "function": "listRequests",
+      "method": "GET",
+      "path": "/requests"
+    },
+    {
+      "function": "getRequest",
+      "method": "GET",
+      "path": "/requests/{request_id}"
+    },
+    {
+      "function": "getMapLayers",
+      "method": "GET",
+      "path": "/requests/{request_id}/map-layers"
+    },
+    {
+      "function": "getOutputManifest",
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs"
+    },
+    {
+      "function": "listOutputFiles",
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs/files"
+    },
+    {
+      "function": "getWeights",
+      "method": "GET",
+      "path": "/weights"
+    },
+    {
+      "function": "saveWeights",
+      "method": "POST",
+      "path": "/weights/save"
+    },
+    {
+      "function": "reloadWeights",
+      "method": "POST",
+      "path": "/weights/reload"
+    },
+    {
+      "function": "uploadRaster",
+      "method": "POST",
+      "path": "/uploads/raster"
+    },
+    {
+      "function": "uploadVector",
+      "method": "POST",
+      "path": "/uploads/vector"
+    },
+    {
+      "function": "uploadFileByKind",
+      "method": "POST",
+      "path": "/uploads/{raster|vector}"
+    },
+    {
+      "function": "listUploads",
+      "method": "GET",
+      "path": "/uploads"
+    },
+    {
+      "function": "createProject",
+      "method": "POST",
+      "path": "/projects"
+    },
+    {
+      "function": "listProjects",
+      "method": "GET",
+      "path": "/projects"
+    },
+    {
+      "function": "getProject",
+      "method": "GET",
+      "path": "/projects/{project_id}"
+    },
+    {
+      "function": "listProjectDataSources",
+      "method": "GET",
+      "path": "/projects/{project_id}/data-sources"
+    },
+    {
+      "function": "getDataSource",
+      "method": "GET",
+      "path": "/data-sources/{upload_id}"
+    },
+    {
+      "function": "previewDataSource",
+      "method": "GET",
+      "path": "/data-sources/{upload_id}/preview"
+    },
+    {
+      "function": "updateDataSource",
+      "method": "PATCH",
+      "path": "/data-sources/{upload_id}"
+    },
+    {
+      "function": "deleteDataSource",
+      "method": "DELETE",
+      "path": "/data-sources/{upload_id}"
+    },
+    {
+      "function": "registerPostGISSource",
+      "method": "POST",
+      "path": "/data-sources/postgis"
+    },
+    {
+      "function": "registerWFSSource",
+      "method": "POST",
+      "path": "/data-sources/wfs"
+    },
+    {
+      "function": "registerURLSource",
+      "method": "POST",
+      "path": "/data-sources/url"
+    },
+    {
+      "function": "listConnectors",
+      "method": "GET",
+      "path": "/connectors"
+    },
+    {
+      "function": "registerCSVTableSource",
+      "method": "POST",
+      "path": "/data-sources/csv-table"
+    },
+    {
+      "function": "registerWMSSource",
+      "method": "POST",
+      "path": "/data-sources/wms"
+    },
+    {
+      "function": "getPluginConfig",
+      "method": "GET",
+      "path": "/plugins/{plugin_id}/config"
+    },
+    {
+      "function": "updatePluginConfig",
+      "method": "PUT",
+      "path": "/plugins/{plugin_id}/config"
+    },
+    {
+      "function": "downloadOutputFile",
+      "method": "GET",
+      "path": "/requests/{request_id}/outputs/files/{filename}"
+    },
+    {
+      "function": "downloadDocument",
+      "method": "GET",
+      "path": "/requests/{request_id}/documents/{filename}"
+    },
+    {
+      "function": "downloadUpload",
+      "method": "GET",
+      "path": "/uploads/{upload_id}/file"
+    },
+    {
+      "function": "outputFileUrl",
+      "method": "NONE",
+      "path": "URL helper; no request"
+    },
+    {
+      "function": "configureApi",
+      "method": "NONE",
+      "path": "runtime host configuration"
+    },
+    {
+      "function": "isAuthError",
+      "method": "NONE",
+      "path": "401/403 predicate"
+    },
+    {
+      "function": "hostAllows",
+      "method": "NONE",
+      "path": "UI policy hint"
+    },
+    {
+      "function": "downloadArtifact",
+      "method": "GET",
+      "path": "validated output/document/upload file route"
+    }
+  ]
+}

@@ -99,7 +99,7 @@ export default function PublicApp() {
           ) : (
             <a href="/api/v1/auth/login?return_to=/account">Sign in</a>
           )}
-          <a className="primary-link" href="/workspace">
+          <a className="primary-link" href="https://live.s3geo.com/">
             Open workbench ↗
           </a>
         </nav>

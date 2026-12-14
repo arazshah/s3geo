@@ -1,0 +1,30 @@
+import { cleanup,render,screen,waitFor,fireEvent } from '@testing-library/react';
+import { afterEach,expect,test,vi } from 'vitest';
+import IntegrationSettings from './IntegrationSettings';
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+test('credentials remain write-only and saving sends CSRF with structured JSON',async()=>{
+ const row={section:'llm',revision:1,value:{base_url:'https://api.example.com/v1',model:'test-model'},configured_secrets:['api_key'],status:'saved_not_tested'};
+ const fetcher=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>[row]}).mockResolvedValueOnce({ok:true,json:async()=>({...row,revision:2})});vi.stubGlobal('fetch',fetcher);
+ render(<IntegrationSettings section="llm" csrf="fixture-csrf" owner={true}/>);
+ await screen.findByText('Saved securely');
+ const key=screen.getByLabelText('API key',{exact:false}) as HTMLInputElement;
+ expect(key.type).toBe('password');expect(key.value).toBe('');
+ fireEvent.change(key,{target:{value:'new-fixture-key'}});
+ fireEvent.change(screen.getByLabelText('Reason for audit'),{target:{value:'Rotate provider key'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save encrypted settings'}));
+ await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(2));
+ const [url,options]=fetcher.mock.calls[1];expect(url).toBe('/api/v1/admin/integrations/llm');expect(options.method).toBe('PUT');expect(options.headers['X-CSRF-Token']).toBe('fixture-csrf');expect(JSON.parse(options.body).value.api_key).toBe('new-fixture-key');
+ await waitFor(()=>expect(key.value).toBe(''));
+});
+test('SMTP sync sends saved revision and CSRF without browser service credentials',async()=>{
+ const row={section:'smtp',revision:4,value:{host:'mail.example',port:587,from_email:'mail@example.com'},configured_secrets:['password'],status:'saved_not_tested'};
+ const fetcher=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>[row]}).mockResolvedValueOnce({ok:true,json:async()=>({ok:true,status:'identity_smtp_synchronized_delivery_not_tested'})});vi.stubGlobal('fetch',fetcher);
+ render(<IntegrationSettings section="smtp" csrf="fixture-csrf" owner={true}/>);
+ await screen.findByText('saved not tested');
+ fireEvent.click(screen.getByRole('button',{name:'Apply saved SMTP to sign-in email'}));
+ await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(2));
+ const [url,options]=fetcher.mock.calls[1];expect(url).toBe('/api/v1/admin/integrations/smtp/sync');
+ expect(options.headers['X-CSRF-Token']).toBe('fixture-csrf');expect(JSON.parse(options.body).expected_revision).toBe(4);
+ expect(options.body).not.toContain('client_secret');
+ await screen.findByText('identity smtp synchronized delivery not tested');
+});

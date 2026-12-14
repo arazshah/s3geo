@@ -38,7 +38,9 @@ class Settings(BaseSettings):
     llm_api_key: str | None = Field(default=None,repr=False)
     llm_base_url: str = 'https://api.openai.com/v1'
     llm_model: str = 'gpt-4o-mini'
-    core_version: str = '0.7.0'
+    workbench_artifact_dir: str | None = None
+    workbench_wait_seconds: int = Field(default=25, ge=0, le=25)
+    core_version: str = '0.8.0'
 
     @model_validator(mode='after')
     def storage_configuration(self):

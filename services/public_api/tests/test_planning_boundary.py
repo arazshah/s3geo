@@ -43,7 +43,7 @@ def test_real_upstream_multistep_plan_executes_with_untrusted_request_framing(mo
               {'op':'centroids','inputs':{'vector':'metric'},'params':{},'output':'centers'}],
           'outputs':[{'kind':'vector_layer','source':'centers','config':{}}]}
     client=llm.StaticLLMClient(json.dumps(plan))
-    monkeypatch.setattr(llm,'OpenAICompatibleLLMClient',lambda **kwargs:client)
+    monkeypatch.setattr('s3geo_public.llm_client.HostLLMClient',lambda **kwargs:client)
     settings=Settings(issuer='https://auth.s3geo.com/realm',audience='https://mcp.s3geo.com/mcp',llm_api_key='test-only')
     data={'type':'FeatureCollection','features':[{'type':'Feature','geometry':{'type':'Point','coordinates':[51,35]},'properties':{}}]}
     result=execute_planned('Make centroids',{'layer_1':data},settings,{'execution':{'llm_enabled':True},'capabilities':{'disabled_capabilities':[]}})

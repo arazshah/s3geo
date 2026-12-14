@@ -1,0 +1,17 @@
+(node:86629) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> smart-spatial-frontend@0.0.0 build
+> tsc -b && vite build && node scripts/prerender.mjs
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.50 kB │ gzip:   0.33 kB
+dist/assets/index-B4j8LrVn.css   72.13 kB │ gzip:  17.94 kB
+dist/assets/Admin-BXFJZgWe.js    18.12 kB │ gzip:   5.22 kB
+dist/assets/index-DCDBma_w.js   376.76 kB │ gzip: 113.86 kB
+
+✓ built in 1.29s

@@ -20,7 +20,7 @@ test("product presents workbench, Python and MCP entry points in English", () =>
   );
   expect(
     screen.getAllByRole("link", { name: /Open workbench/ })[0],
-  ).toHaveAttribute("href", "/workspace");
+  ).toHaveAttribute("href", "https://live.s3geo.com/");
   expect(screen.getByRole("link", { name: "Use Python" })).toHaveAttribute(
     "href",
     "/developers",

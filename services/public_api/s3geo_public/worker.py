@@ -69,7 +69,8 @@ def _child(job,root,executor,parent_pid=None):
         import logging,traceback
         frames=traceback.extract_tb(exc.__traceback__)
         logging.getLogger(__name__).error('Analysis subprocess failed exception=%s locations=%s',type(exc).__name__,[(Path(f.filename).name,f.lineno,f.name) for f in frames])
-        Path(root,'failure').write_text('analysis_failed')
+        from s3geo_public.store import QuotaExceeded
+        Path(root,'failure').write_text('model_quota_exceeded' if isinstance(exc,QuotaExceeded) else 'analysis_failed')
 
 def stop(process):
     if process.is_alive():
@@ -99,7 +100,9 @@ def run_isolated(job,root,timeout=900,executor=execute,heartbeat=None):
         if process.exitcode!=0 or not output.exists():
             import logging
             logging.getLogger(__name__).error('Analysis subprocess exitcode=%s output_present=%s',process.exitcode,output.exists())
-            return None,'analysis_failed'
+            failure=Path(root,'failure')
+            code='model_quota_exceeded' if failure.exists() and failure.read_text()=='model_quota_exceeded' else 'analysis_failed'
+            return None,code
         return json.loads(output.read_text(encoding='utf-8')),None
     finally:stop(process)
 

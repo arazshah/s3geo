@@ -53,3 +53,17 @@ CREATE TABLE IF NOT EXISTS admin_audit (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS quota_bytes BIGINT CHECK(quota_bytes IS NULL OR quota_bytes BETWEEN 1048576 AND 1099511627776);
 
 ALTER TABLE reservations ADD COLUMN IF NOT EXISTS object_metadata jsonb;
+
+CREATE TABLE IF NOT EXISTS integration_settings (
+ section TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
+ ciphertext TEXT NOT NULL, actor_id UUID NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY(section,revision)
+);
+
+CREATE TABLE IF NOT EXISTS model_request_usage (
+ owner_id UUID NOT NULL,
+ usage_day DATE NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date,
+ requests BIGINT NOT NULL CHECK(requests >= 0),
+ PRIMARY KEY(owner_id,usage_day)
+);

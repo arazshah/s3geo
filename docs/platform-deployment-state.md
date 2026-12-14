@@ -18,3 +18,5 @@ This file is an operations ledger, not proof that all upstream frontend/connecto
 ## Administrator reauthentication follow-up
 
 The admin recovery link must request a fresh OIDC authentication rather than reuse an old SSO session without an OTP reference. Add `prompt=login` and `max_age=0` only for validated `/admin` return paths. Preserve normal account/workspace SSO and PKCE. First add a redirect-level failing regression test, then apply the route change and request security review before committing. This does not bypass email verification or enroll OTP on the owner's behalf.
+
+Now that the live hostname has valid HTTPS, public workbench entry links should target `https://live.s3geo.com/`. Preserve the same-origin `/workspace` route as a fallback. Validate the public navigation regression before and after the link change.

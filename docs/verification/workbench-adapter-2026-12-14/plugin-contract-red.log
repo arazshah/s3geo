@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_plugin_inventory_matches_upstream_objects_and_real_policy ________
+
+web = (<starlette.testclient.TestClient object at 0x7dc3a352bec0>, <s3geo_public.store.Store object at 0x7dc3a40f7bc0>)
+
+    def test_plugin_inventory_matches_upstream_objects_and_real_policy(web):
+        from s3geo_public.admin_store import AdminStore
+        client,store,me,headers=signed(web)
+        rows=client.get(BASE+'/plugins').json()
+        centroid=next(r for r in rows if r['plugin_id']=='extract_centroids')
+>       assert centroid['capabilities'][0]['name']=='extract_centroids'
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: string indices must be integers, not 'str'
+
+services/public_api/tests/test_workbench_gateway.py:174: TypeError
+=========================== short test summary info ============================
+FAILED services/public_api/tests/test_workbench_gateway.py::test_plugin_inventory_matches_upstream_objects_and_real_policy
+1 failed, 16 deselected in 2.10s
