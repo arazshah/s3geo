@@ -11,8 +11,8 @@ _____________________ test_owner_protection_and_revisions ______________________
 >       with pytest.raises(Conflict):admin.change_user(owner,owner,role='member',reason='test')
                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_admin.py:30: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_admin.py:30:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.admin_store.AdminStore object at 0x7fd0df31ed80>
 actor = UUID('58febac8-e60e-438e-b14c-ae124b218863')
@@ -37,11 +37,11 @@ ____________ test_audit_preserves_revisions_without_setting_payload ____________
         store=Store(url);store.migrate();admin=AdminStore(store);owner=uuid4();admin.bootstrap_owner(owner)
 >       admin.write_settings(owner,'website',0,{'announcement':'First release'},'publish announcement')
 
-services/public_api/tests/test_admin.py:85: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_admin.py:85:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/admin_store.py:56: in write_settings
     self.authorize(c,actor,('owner',) if section=='storage' else ('owner','administrator'))
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.admin_store.AdminStore object at 0x7fd0dd465c70>
 c = <psycopg.Connection [BAD] at 0x7fd0dd464680>
@@ -88,8 +88,8 @@ _______________ test_concurrent_owner_demotions_leave_one_owner ________________
 >       with ThreadPoolExecutor(max_workers=2) as pool:outcomes=list(pool.map(demote,[first,second]))
                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_admin.py:122: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_admin.py:122:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
     yield _result_or_cancel(fs.pop())
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -107,7 +107,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/tests/test_admin.py:120: in demote
     try:admin.change_user(owner,owner,role='member',reason='step down');return 'changed'
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.admin_store.AdminStore object at 0x7fd0d7747260>
 actor = UUID('6df02cd7-2d65-4bcf-932b-fa25bead97b2')
@@ -151,8 +151,8 @@ _________________ test_user_quota_override_enforced_and_reset __________________
         store.reserve(member,0)
 >       admin.change_user(owner,member,quota_bytes=1048576,reason='small allocation')
 
-services/public_api/tests/test_admin.py:157: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_admin.py:157:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.admin_store.AdminStore object at 0x7fd0d7643b00>
 actor = UUID('09f54289-30e3-42f1-a415-fc9c3e712cea')
@@ -202,12 +202,12 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_pinned_core_runs_on_own
 >       ds=store.create_resource(owner,'dataset',{'storage_key':'data.geojson'},project['id'])
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_core_integration.py:15: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_core_integration.py:15:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0cab1af30>
 c = <psycopg.Connection [BAD] at 0x7fd0d77c5160>
@@ -233,12 +233,12 @@ web = (<starlette.testclient.TestClient object at 0x7fd0c71a8d40>, <s3geo_public
 >       ds=store.create_resource(owner,'dataset',{'name':'one'},prj['id'])
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_downloads.py:10: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_downloads.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0d4d7a5d0>
 c = <psycopg.Connection [BAD] at 0x7fd0c7498c80>
@@ -284,8 +284,8 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_legacy_import_requires_
         import_manifest(store,old,new,manifest,apply=True)
 >       import_manifest(store,old,new,manifest,apply=True)
 
-services/public_api/tests/test_legacy_import.py:17: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_legacy_import.py:17:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 store = <s3geo_public.store.Store object at 0x7fd0c7223470>
 source_root = PosixPath('/tmp/pytest-of-araz/pytest-32/test_legacy_import_requires_ex0/old')
@@ -331,11 +331,11 @@ _____ test_active_job_cannot_be_deleted_and_deleted_result_is_inaccessible _____
 >       j=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='one'))
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_lifecycle.py:10: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:88: in submit
     self._resource(c,owner,body['project_id'],'project')
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c72478f0>
 c = <psycopg.Connection [BAD] at 0x7fd0c72230e0>
@@ -361,11 +361,11 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_purge_is_dry_run_and_re
 >       j=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='purge'))
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_lifecycle.py:21: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:21:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:88: in submit
     self._resource(c,owner,body['project_id'],'project')
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c70d2b70>
 c = <psycopg.Connection [BAD] at 0x7fd0c70d15e0>
@@ -395,11 +395,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0c71692e0>
 >       job=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='crash'))
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_lifecycle.py:39: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:39:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:88: in submit
     self._resource(c,owner,body['project_id'],'project')
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c7169130>
 c = <psycopg.Connection [BAD] at 0x7fd0c7169b80>
@@ -429,12 +429,12 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_reconcile_stale_staging
         b=s.reserve(owner,100,storage_key='datasets/kept.geojson')
 >       s.create_resource(owner,'dataset',{'storage_key':'datasets/kept.geojson','reservation_id':str(b)},p['id'])
 
-services/public_api/tests/test_lifecycle.py:69: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:69:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c716a0f0>
 c = <psycopg.Connection [BAD] at 0x7fd0c716ac00>
@@ -461,12 +461,12 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_purge_honors_retention_
 >       d=s.create_resource(owner,'dataset',{'storage_key':'datasets/keep.geojson'},p['id'])
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_lifecycle.py:85: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:85:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c7088260>
 c = <psycopg.Connection [BAD] at 0x7fd0c7088800>
@@ -493,11 +493,11 @@ tmp_path = PosixPath('/tmp/pytest-of-araz/pytest-32/test_failed_ambiguous_remote
 >       job=s.submit(owner,dict(project_id=str(p['id']),dataset_ids=[],query='test',idempotency_key='partial'))
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_lifecycle.py:99: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_lifecycle.py:99:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:88: in submit
     self._resource(c,owner,body['project_id'],'project')
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c7223770>
 c = <psycopg.Connection [BAD] at 0x7fd0c72231d0>
@@ -550,11 +550,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd0c716a480>
         user=Principal(uuid4(),'alice',settings.issuer,frozenset(['projects:read']))
 >       store.create_resource(str(user.user_id),'project',{'name':'تهران'})
 
-services/public_api/tests/test_mcp_http.py:17: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_mcp_http.py:17:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:44: in create_resource
     row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <psycopg.Connection [BAD] at 0x7fd0c716bd70>
 query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
@@ -574,7 +574,7 @@ prepare = None, binary = False
             cur = self.cursor()
             if binary:
                 cur.format = BINARY
-    
+
             if isinstance(query, Template):
                 if params is not None:
                     raise TypeError(
@@ -606,15 +606,15 @@ planned = (<s3geo_public.store.Store object at 0x7fd0c72585f0>, 'e595d20c-65ef-4
 >           layers.append(dataset(planned,path,'geojson','vector'))
                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_planned_workflows.py:70: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_planned_workflows.py:70:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/tests/test_planned_workflows.py:49: in dataset
     return store.create_resource(owner,'dataset',dict(metadata,name=path.name,format=format,kind=kind),project['id'])
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c72585f0>
 c = <psycopg.Connection [BAD] at 0x7fd0c6cf71a0>
@@ -644,15 +644,15 @@ planned = (<s3geo_public.store.Store object at 0x7fd0c6b0fb60>, 'bccfa068-21f2-4
 >       raster=dataset(planned,path,'geotiff','raster')
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_planned_workflows.py:98: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_planned_workflows.py:98:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/tests/test_planned_workflows.py:49: in dataset
     return store.create_resource(owner,'dataset',dict(metadata,name=path.name,format=format,kind=kind),project['id'])
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c6b0fb60>
 c = <psycopg.Connection [BAD] at 0x7fd0c9f22720>
@@ -677,12 +677,12 @@ web = (<starlette.testclient.TestClient object at 0x7fd0c697c860>, <s3geo_public
 >       dataset=store.create_resource(me['user_id'],'dataset',{'name':'raster.tif','format':'geotiff','analyzable':True},project['id'])
                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_product_routes.py:23: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_product_routes.py:23:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c69ad2e0>
 c = <psycopg.Connection [BAD] at 0x7fd0c6a5aab0>
@@ -720,11 +720,11 @@ store = <s3geo_public.store.Store object at 0x7fd0c6b602c0>
 >       project = store.create_resource(a, 'project', {'name':'تهران'})
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_store.py:18: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_store.py:18:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:44: in create_resource
     row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <psycopg.Connection [BAD] at 0x7fd0c6b61580>
 query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
@@ -744,7 +744,7 @@ prepare = None, binary = False
             cur = self.cursor()
             if binary:
                 cur.format = BINARY
-    
+
             if isinstance(query, Template):
                 if params is not None:
                     raise TypeError(
@@ -773,8 +773,8 @@ store = <s3geo_public.store.Store object at 0x7fd0c6b626f0>
 >           results = list(pool.map(lambda _:store.submit(owner,body),range(4)))
                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_store.py:30: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_store.py:30:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
     yield _result_or_cancel(fs.pop())
           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -794,7 +794,7 @@ services/public_api/tests/test_store.py:30: in <lambda>
                                      ^^^^^^^^^^^^^^^^^^^^^^^^
 services/public_api/s3geo_public/store.py:88: in submit
     self._resource(c,owner,body['project_id'],'project')
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c6b626f0>
 c = <psycopg.Connection [BAD] at 0x7fd0c6b63e90>
@@ -822,14 +822,14 @@ tools = <s3geo_public.tools.ToolService object at 0x7fd0c6b61910>
 >       preview=tools.call(a,'preview_analysis',{'project_id':str(project['id']),'dataset_ids':[],'query':'test'})
                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_tools.py:25: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_tools.py:25:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/tools.py:29: in call
     self.store.resource(owner,payload['project_id'],'project')
 services/public_api/s3geo_public/store.py:53: in resource
     with self.connection() as c: return self._resource(c,owner,id,kind)
                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c6b60fb0>
 c = <psycopg.Connection [BAD] at 0x7fd0c6b61a90>
@@ -853,12 +853,12 @@ tools = <s3geo_public.tools.ToolService object at 0x7fd0c69ad280>
 >       ds=tools.store.create_resource(str(a.user_id),'dataset',{'name':'data','storage_key':'secret','feature_count':1},project['id'])
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_tools.py:31: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_tools.py:31:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 services/public_api/s3geo_public/store.py:43: in create_resource
     if project_id: self._resource(c,owner,project_id,'project')
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <s3geo_public.store.Store object at 0x7fd0c69aec60>
 c = <psycopg.Connection [BAD] at 0x7fd0c69adf10>
@@ -940,8 +940,8 @@ web = (<starlette.testclient.TestClient object at 0x7fd0c56db3e0>, <s3geo_public
 >       made=client.post('/api/v1/projects',json={'name':'تهران'},headers=headers)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-services/public_api/tests/test_web_auth.py:55: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/public_api/tests/test_web_auth.py:55:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
     return self.request(
 /tmp/s3geo-core-080-acceptance/venv/lib/python3.12/site-packages/starlette/testclient.py:518: in request
@@ -1047,7 +1047,7 @@ services/public_api/s3geo_public/resources.py:46: in create_project
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 services/public_api/s3geo_public/store.py:44: in create_resource
     row=c.execute('INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *',
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <psycopg.Connection [BAD] at 0x7fd0c5747950>
 query = 'INSERT INTO resources(id,owner_id,kind,project_id,data) VALUES (%s,%s,%s,%s,%s) RETURNING *'
@@ -1067,7 +1067,7 @@ prepare = None, binary = False
             cur = self.cursor()
             if binary:
                 cur.format = BINARY
-    
+
             if isinstance(query, Template):
                 if params is not None:
                     raise TypeError(
