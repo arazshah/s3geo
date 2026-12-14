@@ -52,4 +52,3 @@ def upload_dataset(settings,store,project_id,file,user,raster=False):
             store.reservation_state(reservation,'released')
         raise
     finally:file.file.close()
-
