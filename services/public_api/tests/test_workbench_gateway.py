@@ -169,6 +169,7 @@ def test_verified_ui_shell_keeps_original_assets_and_separate_bootstrap(web):
     assert '/api/spatial' in script.text and "target = '_blank'" in script.text
     assert 'scopedHistory' in script.text
     assert 'listHistory' in script.text
+    assert 'Sign in to S3Geo' in script.text
 
 
 def test_scoped_history_rejects_foreign_projects(web):

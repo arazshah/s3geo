@@ -89,6 +89,27 @@ window.__SMART_SPATIAL_HOST__ = {
     if(status===401) csrf=undefined;
   }
 };
-await session().catch(error => {message.textContent=error.message;notice.hidden=false;});
-// The release entry is supplied by the verified host shell, never by URL input.
-await import(document.querySelector('meta[name="s3geo-workbench-entry"]').content);
+let signedIn = true;
+try {
+  await session();
+} catch (error) {
+  signedIn = false;
+  notice.hidden = true;
+  const root = document.getElementById('root');
+  const panel = document.createElement('main');
+  panel.style.cssText = 'box-sizing:border-box;max-width:560px;margin:12vh auto;padding:32px;border:1px solid #cbdce2;border-radius:12px;background:#fff;color:#142f3b;font:16px/1.6 system-ui,sans-serif';
+  const title = document.createElement('h1');
+  title.textContent = 'Sign in to S3Geo';
+  const description = document.createElement('p');
+  description.textContent = 'Access your private projects, datasets, analysis results and history.';
+  const action = document.createElement('a');
+  action.href = '/api/v1/auth/login?return_to=/live';
+  action.textContent = 'Sign in';
+  action.style.cssText = 'display:inline-block;padding:10px 18px;border-radius:6px;background:#0a6e8a;color:#fff;text-decoration:none';
+  panel.append(title, description, action);
+  root.replaceChildren(panel);
+}
+if (signedIn) {
+  // The release entry is supplied by the verified host shell, never by URL input.
+  await import(document.querySelector('meta[name="s3geo-workbench-entry"]').content);
+}
