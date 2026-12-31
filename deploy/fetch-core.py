@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 lock=json.loads(Path('/build/core.lock.json').read_text())
-if lock['repository']!='https://github.com/arazshah/smart_spatial_system.git' or lock['version']!='0.8.0':
+if lock['repository']!='https://github.com/arazshah/smart_spatial_system.git' or lock['version']!='0.10.2':
     raise SystemExit('Invalid core lock')
 subprocess.run(['python','-m','pip','download','--no-deps','--only-binary=:all:','--dest','/wheels','smart_spatial_system=='+lock['version']],check=True)
 wheels=list(Path('/wheels').glob('*.whl'))

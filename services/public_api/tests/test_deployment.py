@@ -15,6 +15,9 @@ def test_production_uses_public_boundary_not_legacy_core_api():
 
 def test_core_version_is_immutable_and_separate():
     lock = json.loads((ROOT/'core.lock.json').read_text())
+    frontend = json.loads((ROOT/'deploy/frontend.lock.json').read_text())
+    assert lock['version'] == frontend['version'] == '0.10.2'
+    assert lock['commit'] == frontend['commit']
     assert lock['repository'] == 'https://github.com/arazshah/smart_spatial_system.git'
     assert len(lock['commit']) == 40
     assert all(c in '0123456789abcdef' for c in lock['commit'])

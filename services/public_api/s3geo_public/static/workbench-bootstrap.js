@@ -69,6 +69,17 @@ async function downloadSink({response, filename, signal}) {
 }
 window.__SMART_SPATIAL_HOST__ = {
   baseUrl:'/api/spatial',
+  accountUrl:'/account',
+  capabilities:{scopedHistory:true,adaptiveRuns:false},
+  listHistory:async ({project_id,cursor}) => {
+    if (!project_id) return {items:[],next_cursor:null};
+    const url=new URL('/api/spatial/history',location.origin);
+    url.searchParams.set('project_id',project_id);
+    if (cursor) url.searchParams.set('cursor',cursor);
+    const response=await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-store'});
+    if (!response.ok) throw new Error('Project history is unavailable.');
+    return response.json();
+  },
   downloadSink,
   policy:{'plugins.write':false,'plugins.config.read':false,'plugins.config.write':false,'weights.write':false},
   getHeaders:async () => {if (!csrf) await session();return {'X-CSRF-Token':csrf};},

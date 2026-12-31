@@ -322,6 +322,20 @@ export function Guide() {
         operation. Metric vector measurements use a local projected CRS; data
         spanning multiple zones needs careful review.
       </p>
+      <h2>Using the workbench</h2>
+      <p>
+        Sign in, create a project, and upload a vector or raster dataset. Check
+        its validation status and preview before selecting it for analysis.
+        Results remain attached to your account and project. Download available
+        outputs from the result view, and return to project history to inspect
+        earlier requests.
+      </p>
+      <p>
+        The capability catalog shows which operations are currently enabled.
+        Planning depends on the configured model provider and execution policy.
+        Administrators can manage access, quotas, model credentials, email,
+        storage, jobs, and audit records in the administration panel.
+      </p>
       <p>
         OAuth access tokens expire within five minutes. Personal tokens are
         limited to your analysis resources and cannot access administration.

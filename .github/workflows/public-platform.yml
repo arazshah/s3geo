@@ -39,11 +39,11 @@ jobs:
           assert hashlib.sha256(wheels[0].read_bytes()).hexdigest()==lock['wheel_sha256']
           subprocess.run(['pip','install','--no-deps',str(wheels[0])],check=True)
           PYTHON
-          python deploy/fetch-workbench.py /tmp/s3geo-workbench-080
+          python deploy/fetch-workbench.py /tmp/s3geo-workbench-0102
       - name: Backend, database, worker and MCP tests
         env:
           PYTHONPATH: services/public_api
-          S3GEO_TEST_WORKBENCH_ARTIFACT: /tmp/s3geo-workbench-080
+          S3GEO_TEST_WORKBENCH_ARTIFACT: /tmp/s3geo-workbench-0102
           S3GEO_TEST_DATABASE_URL: postgresql://s3geo:local-ci-only@localhost:5432/test
           OPENBLAS_NUM_THREADS: '1'
         # Legacy backend conftest changes sys.path; keep it out of pinned-core tests.

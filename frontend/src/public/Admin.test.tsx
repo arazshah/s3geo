@@ -33,9 +33,9 @@ test("admin settings require review and retain draft when revision is stale", as
   await user.click(
     await screen.findByRole("button", { name: "Storage & quotas" }),
   );
-  const editor = await screen.findByLabelText("Policy values (JSON)");
+  const editor = await screen.findByLabelText("Storage quota (bytes)");
   await user.clear(editor);
-  await user.paste('{"quota_bytes":2000}');
+  await user.type(editor, "2000");
   await user.type(screen.getByLabelText("Reason for change"), "Quota increase");
   expect(
     screen.queryByRole("button", { name: "Apply new revision" }),
@@ -45,7 +45,7 @@ test("admin settings require review and retain draft when revision is stale", as
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This record changed",
   );
-  expect(editor).toHaveValue('{"quota_bytes":2000}');
+  expect(editor).toHaveValue(2000);
   expect(fetch).toHaveBeenCalledWith(
     "/api/v1/admin/settings/storage",
     expect.objectContaining({
