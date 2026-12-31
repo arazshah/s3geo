@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const script = fs.readFileSync('services/public_api/s3geo_public/static/workbench-bootstrap.js', 'utf8').split('await session().catch')[0];
+const script = fs.readFileSync('services/public_api/s3geo_public/static/workbench-bootstrap.js', 'utf8').split('let signedIn = true;')[0];
 let clicks = 0;
 const element = () => ({style:{},append(){},click(){clicks++},remove(){}});
 const context = {document:{createElement:element,body:{append(){}}},window:{addEventListener(){}},location:{origin:'https://live.s3geo.com'},URL,DOMException,console};
