@@ -511,6 +511,20 @@ function Settings({
     [message, setMessage] = useState("");
   const canEdit =
     role === "owner" || (role === "administrator" && section !== "storage");
+  const fields: Record<string, { key: string; label: string; type: "number" | "text" | "checkbox" | "list" }[]> = {
+    storage: [{ key: "quota_bytes", label: "Storage quota (bytes)", type: "number" }, { key: "max_upload_bytes", label: "Maximum upload (bytes)", type: "number" }, { key: "retention_days", label: "Retention (days)", type: "number" }],
+    execution: [{ key: "timeout_seconds", label: "Job timeout (seconds)", type: "number" }, { key: "llm_enabled", label: "Enable model planning", type: "checkbox" }, { key: "model_requests_per_day", label: "Model requests per user per day", type: "number" }, { key: "model", label: "Model", type: "text" }, { key: "max_queued_per_user", label: "Maximum queued jobs per user", type: "number" }],
+    capabilities: [{ key: "enabled", label: "Enabled operations", type: "list" }, { key: "disabled_capabilities", label: "Disabled capabilities (comma separated)", type: "list" }],
+    mcp: [{ key: "enabled", label: "Enable MCP", type: "checkbox" }, { key: "allow_analysis", label: "Allow analysis through MCP", type: "checkbox" }],
+    connectors: [{ key: "external_enabled", label: "External connectors", type: "checkbox" }],
+    website: [{ key: "announcement", label: "Announcement", type: "text" }, { key: "maintenance_notice", label: "Maintenance notice", type: "text" }],
+  };
+  const values = draft ? JSON.parse(draft) as Record<string, unknown> : {};
+  function updateField(key: string, value: unknown) {
+    setDraft(JSON.stringify({ ...values, [key]: value }));
+    setReview(false);
+    setMessage("");
+  }
   useEffect(() => {
     let active = true;
     request<Setting[]>("/admin/settings")
@@ -597,18 +611,26 @@ function Settings({
               retain their storage location.
             </p>
           )}
-          <label htmlFor="settings-value">Policy values (JSON)</label>
-          <textarea
-            className="settings-json"
-            id="settings-value"
-            readOnly={!canEdit}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setReview(false);
-              setMessage("");
-            }}
-          />
+          {(fields[section] || []).map(({ key, label, type }) => key === "enabled" ? (
+            <fieldset key={key} disabled={!canEdit}>
+              <legend>{label}</legend>
+              {(["area_perimeter", "buffer", "centroid", "validate_geometry", "planned"] as const).map((operation) => (
+                <label key={operation}>
+                  <input type="checkbox" checked={Array.isArray(values.enabled) && values.enabled.includes(operation)} onChange={(e) => updateField("enabled", e.target.checked ? [...(values.enabled as string[] || []), operation] : (values.enabled as string[] || []).filter((item) => item !== operation))} />
+                  {operation.replaceAll("_", " ")}
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <label key={key}>
+              {label}
+              {type === "checkbox" ? (
+                <input type="checkbox" checked={values[key] === true} disabled={!canEdit || section === "connectors"} onChange={(e) => updateField(key, e.target.checked)} />
+              ) : (
+                <input type={type === "number" ? "number" : "text"} value={type === "list" ? (Array.isArray(values[key]) ? (values[key] as string[]).join(", ") : "") : String(values[key] ?? "")} readOnly={!canEdit || section === "connectors"} onChange={(e) => updateField(key, type === "number" ? Number(e.target.value) : type === "list" ? e.target.value.split(",").map((item) => item.trim()).filter(Boolean) : e.target.value)} />
+              )}
+            </label>
+          ))}
           <label htmlFor="settings-reason">Reason for change</label>
           <input
             id="settings-reason"
@@ -622,7 +644,7 @@ function Settings({
             disabled={
               !canEdit ||
               busy ||
-              draft === JSON.stringify(setting.value, null, 2)
+              JSON.stringify(values) === JSON.stringify(setting.value)
             }
           >
             Review changes

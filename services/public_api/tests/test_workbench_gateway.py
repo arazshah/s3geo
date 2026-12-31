@@ -167,6 +167,16 @@ def test_verified_ui_shell_keeps_original_assets_and_separate_bootstrap(web):
     script=client.get('/host/workbench-bootstrap.js')
     assert script.status_code==200
     assert '/api/spatial' in script.text and "target = '_blank'" in script.text
+    assert 'scopedHistory' in script.text
+    assert 'listHistory' in script.text
+
+
+def test_scoped_history_rejects_foreign_projects(web):
+    client, store, me, headers = signed(web)
+    own = client.post(BASE+'/projects', json={'name':'History','description':''}, headers=headers).json()['project_id']
+    assert client.get(BASE+'/history', params={'project_id':own}).json() == {'items':[], 'next_cursor':None}
+    assert client.get(BASE+'/history', params={'project_id':str(uuid4())}).status_code == 404
+    assert client.get(BASE+'/history', params={'project_id':own,'cursor':-1}).status_code == 422
 
 
 def test_plugin_inventory_matches_upstream_objects_and_real_policy(web):

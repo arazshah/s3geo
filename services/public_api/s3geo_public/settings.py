@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     llm_model: str = 'gpt-4o-mini'
     workbench_artifact_dir: str | None = None
     workbench_wait_seconds: int = Field(default=25, ge=0, le=25)
-    core_version: str = '0.8.0'
+    core_version: str = '0.10.2'
 
     @model_validator(mode='after')
     def storage_configuration(self):

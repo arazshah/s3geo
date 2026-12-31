@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -221,6 +221,15 @@ def routes(settings, store, principal):
         with store.connection() as c:
             rows=c.execute('SELECT * FROM jobs WHERE owner_id=%s AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100',(owner(user),)).fetchall()
         return [{'request_id':str(j['id']),'query':j['body']['query'],'status':j['status'],'answer':(j.get('result') or {}).get('summary','')} for j in rows]
+
+    @router.get('/history')
+    def scoped_history(project_id:UUID, cursor:int=Query(default=0,ge=0), user=Depends(principal)):
+        require_scope(user,'results:read')
+        store.resource(owner(user),project_id,'project')
+        with store.connection() as c:
+            rows=c.execute('SELECT id,body,status,created_at FROM jobs WHERE owner_id=%s AND project_id=%s AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET %s',(owner(user),project_id,cursor)).fetchall()
+        items=[{'request_id':str(row['id']),'query':row['body']['query'],'status':row['status'],'created_at':row['created_at']} for row in rows[:50]]
+        return {'items':items,'next_cursor':str(cursor+50) if len(rows)>50 else None}
 
     @router.get('/requests/{id}')
     def record(id:UUID,user=Depends(principal)):

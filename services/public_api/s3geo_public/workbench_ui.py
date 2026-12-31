@@ -16,15 +16,18 @@ def attach(app, settings):
         return
     root=Path(settings.workbench_artifact_dir).resolve()
     manifest=json.loads((root/'release-manifest.json').read_text())
-    if (manifest.get('version'),manifest.get('contract_version'),manifest.get('commit'),manifest.get('dirty')) != ('0.8.0','1.0.0','f76faf99133c50e51c688c1bb8dbc7590b5f5a1d',False):
+    if (manifest.get('version'),manifest.get('contract_version'),manifest.get('commit'),manifest.get('dirty')) != ('0.10.2','1.0.0','cc3684e8c7d08042ae60f7086b2e77b37e2dffa7',False):
         raise ValueError('Unapproved workbench manifest')
     for name,digest in manifest['files'].items():
         path=root/name
         if path.is_symlink() or not path.resolve().is_relative_to(root) or hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
             raise ValueError('Invalid workbench asset')
-    js=[name for name in manifest['files'] if name.startswith('dist/assets/') and name.endswith('.js')]
-    css=[name for name in manifest['files'] if name.startswith('dist/assets/') and name.endswith('.css')]
+    entrypoints=manifest.get('entrypoints',{})
+    js=entrypoints.get('js',[])
+    css=entrypoints.get('css',[])
     if len(js)!=1 or len(css)!=1:raise ValueError('Unsupported workbench entry inventory')
+    if any(name not in manifest['files'] or not name.startswith('dist/assets/') for name in js+css):
+        raise ValueError('Invalid workbench entrypoint')
     import html
     entry=html.escape('/workbench/'+js[0].removeprefix('dist/'),quote=True)
     style=html.escape('/workbench/'+css[0].removeprefix('dist/'),quote=True)
